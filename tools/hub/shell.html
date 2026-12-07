@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="derzh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case-law: all in one</title>
+<meta name="author" content="В'ячеслав Плескач">
+<meta name="description" content="Зарубіжна конституційна і дисциплінарна практика щодо суддів, практика Верховного Суду та українська дисциплінарна практика щодо суддів — в одному місці, з пошуком і фільтрами">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%230057b8'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E§%3C/text%3E%3C/svg%3E">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="Опис ресурсу для ШІ">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<script>
+/* тема, вкладка й лічильник — до завантаження лічильника, щоб перший перегляд зарахувався саме відкритій вкладці */
+(function () {
+  try { var t = localStorage.getItem("cl:tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  var H = {k: "#konstytutsiina", vc: "#venetsiiska", d: "#dystsyplinarna", vs: "#vs", ua: "#ua"};
+  if (!/^#(konstytutsiina|venetsiiska|dystsyplinarna|vs|ua)(\?.*)?$/.test(location.hash)) {
+    var s = null;
+    try { s = localStorage.getItem("case-law-all-in-one:vkladka"); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search + (H[s] || H.k)); } catch (e) {}
+  }
+  window.goatcounter = {path: function (p) { return p + location.hash.split("?")[0]; }};
+})();
+</script>
+<script data-goatcounter="https://prescient-dream.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+{css}</style>
+</head>
+<body>
+<noscript><p style="padding:12px 24px">Інтерактивна сторінка потребує JavaScript. Уся практика є в <a href="/tekst/">текстовій версії</a>; опис ресурсу для ШІ — <a href="/llms.txt">llms.txt</a>.</p></noscript>
+<div class="top"><div class="top-in">
+  <a class="brand" href="#" onclick="return false"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="23" font-size="19" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">§</text></svg>Case-law: all in one</a>
+  <div class="gs"><input id="gq" type="search" placeholder="Пошук у всіх розділах" aria-label="Пошук у всіх розділах"></div>
+</div></div>
+<div class="gres" id="gres" hidden></div>
+<header class="h">
+<h1 id="h1">Case-law: all in one</h1>
+<div class="sub" id="sub"></div>
+<div class="upd" id="upd"></div>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Розділи"></nav>
+</header>
+<div class="wrap" id="panels"></div>
+<footer>
+<div id="foot"></div>
+<div class="fr">
+<label>Стиль сторінки: <select id="theme">
+<option value="derzh">Державний (основний)</option>
+<option value="spokii">Спокійний</option>
+<option value="arkhiv">Судовий архів</option>
+<option value="ievro">Європейський</option>
+<option value="nich">Нічний</option>
+</select></label>
+<a href="/tekst/">Текстова версія (для ШІ й читачів без JavaScript)</a>
+<a href="/llms.txt">llms.txt</a>
+<span>Case-law: all in one · <b class="ukladach">Укладач (автор ресурсу): В'ячеслав Плескач</b></span>
+</div>
+<p class="zaborona">Комерційне використання інформації з цього ресурсу автором суворо заборонено!</p>
+</footer>
+<script>
+{script}</script>
+</body>
+</html>

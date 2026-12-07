@@ -1,0 +1,40 @@
+# Щоденне оновлення копій даних (dani/) і текстової версії (tekst/, llms.txt, sitemap.xml, robots.txt).
+# Лише за розкладом або вручну (Actions → «Текстова версія для ШІ» → Run workflow); запити на злиття з форків його не запускають.
+# Адреси джерел — у секреті репозиторію DZHERELA (Settings → Secrets and variables → Actions); у коді й на сайті їх немає.
+name: Текстова версія для ШІ
+on:
+  schedule:
+    - cron: "17 4 * * *"   # щодня о 04:17 UTC (06:17 / 07:17 за Києвом) — після нічних оновлень вкладок
+  workflow_dispatch:
+permissions:
+  contents: write          # лише цей репозиторій
+concurrency:
+  group: tekst
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Побудова
+        env:
+          DZHERELA: ${{ secrets.DZHERELA }}
+          DZHERELA_TOKEN: ${{ secrets.DZHERELA_TOKEN }}   # необов'язковий: лише якщо джерела закриті
+        run: |
+          if [ -z "$DZHERELA" ]; then echo "::warning::Не задано секрет DZHERELA — оновлення пропущено"; exit 0; fi
+          python3 -I tools/tekst.py
+      - name: Перевірка і коміт
+        run: |
+          git add -A dani tekst llms.txt sitemap.xml robots.txt
+          if git diff --cached --name-only | grep -vE '^(dani/|tekst/|llms\.txt$|sitemap\.xml$|robots\.txt$)'; then echo "Змінено недозволені файли"; exit 1; fi
+          if git diff --cached --quiet; then echo "Змін немає"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Оновлення даних і текстової версії $(date -u +%d.%m.%Y)"
+          git push

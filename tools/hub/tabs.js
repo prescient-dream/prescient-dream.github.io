@@ -1,0 +1,358 @@
+/* ================= Вкладки: джерела даних, фільтри, картки, реквізити ================= */
+
+const DANI = "/dani/";   // дані вкладок — на цьому ж сайті (копіює щоденна автоматизація)
+
+const getJSON = url => fetch(url, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+const arr = v => Array.isArray(v) ? v : (v ? [v] : []);
+const linkA = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : "";
+
+/* ---------- Зарубіжна конституційна практика ---------- */
+const RES_K = {"неконституційний": "bad", "незаконний (скасовано)": "bad", "частково неконституційний": "mid",
+  "конституційний": "good", "неконституційний (законодавча прогалина)": "mid", "тлумачення": "oth", "інше": "oth"};
+const TAB_K = {
+  key: "k", hash: "konstytutsiina", noun: nRish,
+  label: "Зарубіжна конституційна практика",
+  h1: "Рішення конституційних судів: контроль конституційності актів",
+  sub: "Рішення по суті щодо конституційності законів, підзаконних актів і міжнародних договорів. Короткий зміст і переклад резолютивної частини — українською.",
+  freq: {text: "щотижня, у п'ятницю ввечері", next: () => nextWeekly([5], 23, 30)},
+  foot: `Джерела — офіційні сайти та відкриті дані конституційних судів.
+    Короткий зміст і переклад підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з оригіналом рішення за посиланням.`,
+  async load() {
+    const d = await getJSON(DANI + "k.json");
+    return {records: d.rishennia || [], updated: (d.meta || {}).updated, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.date,
+  text: r => [r.title_uk, r.act_uk, r.summary_uk, r.operative_uk, r.number, r.country, r.court_name, arr(r.keywords_uk).join(" ")].join(" "),
+  filters: [
+    {k: "sud", label: "Суд", get: r => [r.court], name: (v, r) => r ? r.country : v, all: "Усі суди", byName: true},
+    {k: "kat", label: "Категорія", get: r => arr(r.kategorii), all: "Усі категорії", order: "freq"},
+    {k: "pr", label: "Принцип", get: r => arr(r.pryntsypy), all: "Усі принципи", order: "freq"},
+    {k: "rez", label: "Результат", get: r => [r.result], all: "Будь-який результат"},
+  ],
+  toggles: [
+    {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
+    {k: "ofits", label: "Лише з офіційних джерел", test: r => r.official !== false},
+  ],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Найбільше рішень — суди", filter: "sud", type: "bar", top: 8}],
+  card(r, ps, T) {
+    return {
+      date: fmt(r.date), title: hlp(r.title_uk, ps),
+      badges: `<span class="b">${esc(r.country)}</span><span class="b ${RES_K[r.result] || "oth"}">${esc(r.result)}</span><span class="b g">${esc(r.number)}</span>`
+        + (r.added_run && r.added_run === T.meta.last_run ? '<span class="b new">нове</span>' : "")
+        + (r.official === false ? '<span class="b warn">неофіційне джерело</span>' : ""),
+      lead: r.summary_uk,
+      body: (r.act_uk ? `<h4>Предмет перевірки</h4><p>${hlp(r.act_uk, ps)}</p>` : "")
+        + `<h4>Короткий зміст</h4><p>${hlp(r.summary_uk, ps)}</p>`
+        + (r.operative_uk ? `<h4>Резолютивна частина (переклад)</h4><div class="op">${hlp(r.operative_uk, ps)}</div>` : "")
+        + (arr(r.kategorii).length ? `<h4>Категорія</h4><p>${esc(r.kategorii.join(" · "))}</p>` : "")
+        + (arr(r.pryntsypy).length ? `<h4>Принципи</h4><p>${esc(r.pryntsypy.join(" · "))}</p>` : "")
+        + (arr(r.keywords_uk).length ? `<h4>Ключові слова</h4><p>${hlp(r.keywords_uk.join(" · "), ps)}</p>` : "")
+        + `<h4>Рішення</h4><div class="docs"><div>${esc(r.court_name)}${r.kind_uk ? ", " + esc(r.kind_uk) : ""}, ${esc(r.number)}, ${fmt(r.date)}${r.published ? ` (оприлюднено ${fmt(r.published)})` : ""}</div>`
+        + (r.url ? `<div>${linkA(r.url, "Сторінка рішення на сайті суду")}</div>` : "")
+        + (r.doc_url && r.doc_url !== r.url ? `<div>${linkA(r.doc_url, `Текст рішення (оригінал${r.lang_name ? ", " + esc(r.lang_name) : ""})`)}</div>` : "")
+        + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+        + (arr(r.analogichni).length ? `<h4>Аналогічні рішення щодо тієї самої норми (${r.analogichni.length})</h4><div class="docs">${r.analogichni.map(x =>
+          `<div>${esc(x.number)}, ${fmt(x.date)}${x.url ? " — " + linkA(x.url, "сторінка") : ""}${x.doc_url && x.doc_url !== x.url ? ", " + linkA(x.doc_url, "текст") : ""}${x.note ? ` <span class="note">(${esc(x.note)})</span>` : ""}</div>`).join("")}</div>` : "")
+    };
+  },
+  cite: r => `${r.court_name} (${r.country}), ${r.kind_uk ? r.kind_uk.replace(/\s*\(.*\)$/, "") + " " : ""}від ${fmt(r.date)} № ${r.number} — ${r.title_uk}.${r.url ? " " + r.url : ""}`
+};
+
+/* ---------- Висновки Венеційської комісії ---------- */
+const ST_VC = s => /ще не схвалено/.test(s || "") ? "warn" : "good";
+const TAB_VC = {
+  key: "vc", hash: "venetsiiska", noun: nDok,
+  label: "Венеційська комісія", small: "висновки, доповіді, amicus curiae",
+  h1: "Висновки Венеційської комісії",
+  sub: "Висновки, доповіді, amicus curiae та інші документи Європейської комісії «За демократію через право» (Венеційської комісії) з 2020 року. Короткий зміст і ключові рекомендації — українською.",
+  freq: {text: "щодня вранці (нові документи з'являються переважно після пленарних сесій — у березні, червні, жовтні й грудні)", next: () => nextWeekly([0, 1, 2, 3, 4, 5, 6], 6, 20)},
+  foot: `Джерело — документи Венеційської комісії Ради Європи (venice.coe.int, search.coe.int).
+    Короткий зміст і переклад підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з текстом документа за посиланням.`,
+  async load() {
+    const d = await getJSON(DANI + "vc.json");
+    return {records: d.vysnovky || [], updated: (d.meta || {}).updated, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.date,
+  text: r => [r.title_uk, r.title_en, r.summary_uk, arr(r.recommendations_uk).join(" "), r.ref, r.sprava, r.kraina, r.kind_uk, r.requested_by_uk, arr(r.keywords_uk).join(" ")].join(" "),
+  filters: [
+    {k: "kr", label: "Країна", get: r => [r.kraina || "Загальні документи (без країни)"], all: "Усі країни", order: "freq"},
+    {k: "kat", label: "Категорія", get: r => arr(r.kategorii), all: "Усі категорії", order: "freq"},
+    {k: "vyd", label: "Вид документа", get: r => [r.kind_uk], all: "Будь-який вид", order: "freq"},
+    {k: "ser", label: "Серія", get: r => [r.seriia], all: "Обидві серії (CDL-AD і CDL-PI)", order: "key",
+      name: v => ({"CDL-AD": "CDL-AD — ухвалені Комісією висновки й доповіді",
+                   "CDL-PI": "CDL-PI — публічна інформація: невідкладні висновки до схвалення пленарною сесією, збірники тощо"})[v] || v},
+  ],
+  toggles: [
+    {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
+    {k: "ua", label: "Лише щодо України", test: r => r.kraina_kod === "UKR"},
+  ],
+  sorts: [{k: "date", label: "Спершу новіші документи", key: r => (r.date || "") + r.id}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  charts: [{label: "Документи за роками", filter: "rik", type: "col"}, {label: "Найбільше документів — країни", filter: "kr", type: "bar", top: 8}],
+  card(r, ps, T) {
+    const docs = arr(r.movy).map(m => `<div>${linkA(m.pdf, "Текст документа (" + esc(m.nazva) + ")")}</div>`).join("");
+    return {
+      date: fmt(r.date), title: hlp(r.title_uk || r.title_en, ps),
+      badges: (r.kraina ? `<span class="b">${esc(r.kraina)}</span>` : "") + `<span class="b">${esc(r.kind_uk || "")}</span>`
+        + (r.status ? `<span class="b ${ST_VC(r.status)}">${esc(r.status)}</span>` : "") + `<span class="b g">${esc(r.ref)}</span>`
+        + (r.sprava ? `<span class="b g">справа ${esc(r.sprava)}</span>` : "")
+        + (r.added_run && r.added_run === T.meta.last_run ? '<span class="b new">нове</span>' : ""),
+      lead: r.summary_uk,
+      body: `<h4>Короткий зміст</h4><p>${hlp(r.summary_uk, ps)}</p>`
+        + (arr(r.recommendations_uk).length ? `<h4>Ключові рекомендації</h4><ul>${r.recommendations_uk.map(x => `<li>${hlp(x, ps)}</li>`).join("")}</ul>` : "")
+        + (arr(r.kategorii).length ? `<h4>Категорія</h4><p>${esc(r.kategorii.join(" · "))}</p>` : "")
+        + (arr(r.keywords_uk).length ? `<h4>Ключові слова</h4><p>${hlp(r.keywords_uk.join(" · "), ps)}</p>` : "")
+        + `<h4>Документ</h4><div class="docs"><div>${esc(r.ref)}${r.sprava ? ", справа № " + esc(r.sprava) : ""}${r.date ? ", " + fmt(r.date) : ""}</div>`
+        + (r.plenary_uk ? `<div>${esc(r.plenary_uk)}</div>` : "") + (r.adoption_uk ? `<div class="note">${esc(r.adoption_uk)}</div>` : "")
+        + (r.requested_by_uk ? `<div>Звернувся: ${esc(r.requested_by_uk)}</div>` : "")
+        + (r.title_en ? `<div class="note">${hlp(r.title_en, ps)}</div>` : "")
+        + (r.url_spravy ? `<div>${linkA(r.url_spravy, "Сторінка справи на сайті Венеційської комісії")}</div>` : "") + docs
+        + (arr(r.pov_yazani).length ? `<div>Пов'язані документи: ${esc(r.pov_yazani.join(", "))}</div>` : "")
+        + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+    };
+  },
+  cite: r => `Венеційська комісія, ${r.kind_uk || "документ"} ${r.ref}${r.sprava ? " (справа № " + r.sprava + ")" : ""}${r.date ? " від " + fmt(r.date) : ""} — ${r.title_uk || r.title_en}.${r.doc_url ? " " + r.doc_url : ""}`
+};
+
+/* ---------- Зарубіжна дисциплінарна практика щодо суддів ---------- */
+const SAN_D = {
+  "звільнення з посади": "bad", "пропозиція звільнити": "bad", "примусова відставка": "bad",
+  "відставка або угода не обіймати посаду": "bad", "кримінальне покарання": "bad",
+  "зупинення повноважень": "mid", "тимчасове відсторонення": "mid", "пониження / обмеження": "mid",
+  "штраф / зменшення винагороди": "mid", "осуд (censure)": "oth", "догана": "oth",
+  "попередження / зауваження": "oth", "інше стягнення": "oth", "порушення встановлено, стягнення не визначено": "g",
+  "стягнення не визначено": "g", "без стягнення": "good", "закриття справи": "good"};
+const TAB_D = {
+  key: "d", hash: "dystsyplinarna", noun: nRish,
+  label: "Зарубіжна дисциплінарна практика щодо суддів",
+  h1: "Дисциплінарна практика щодо суддів: зарубіжні органи і суди",
+  sub: "Рішення дисциплінарних органів і судів щодо суддів — США (штати й федеральні суди), Литва, Чехія, Словаччина, Латвія, Фінляндія, Онтаріо — з 2024 року. Короткий зміст — українською.",
+  freq: {text: "щомісяця, 1-го числа", next: () => nextMonthly(1, 15, 0)},
+  foot: `Джерела — офіційні сайти дисциплінарних органів і судів, Judicial Conduct Reporter.
+    Рішення латвійських органів подано без імен суддів. Короткий зміст підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з оригіналом за посиланням.`,
+  async load() {
+    const d = await getJSON(DANI + "d.json");
+    return {records: d.rishennia || [], updated: (d.meta || {}).updated, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.date,
+  text: r => [r.title_uk, r.misconduct_uk, arr(r.kategorii).join(" "), r.summary_uk, r.sanction_uk, r.number, r.judge, r.judge_position_uk,
+    r.jurisdiction, r.body, arr(r.keywords_uk).join(" ")].join(" "),
+  filters: [
+    {k: "yur", label: "Юрисдикція", get: r => [r.jurisdiction || r.country], all: "Усі юрисдикції"},
+    {k: "por", label: "Вид порушення", get: r => arr(r.kategorii), all: "Будь-яке порушення", order: "freq", last: ["обставини не розкрито"]},
+    {k: "st", label: "Стягнення", get: r => [r.sanction], all: "Будь-яке стягнення", order: "freq"},
+  ],
+  toggles: [
+    {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
+    {k: "ssha", label: "Лише США", test: r => r.country === "США"},
+    {k: "ievr", label: "Лише Європа і Канада", test: r => r.country !== "США"},
+  ],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Стягнення", filter: "st", type: "bar", top: 8}],
+  card(r, ps, T) {
+    return {
+      date: fmt(r.date) + (r.date_approx ? "*" : ""), title: hlp(r.title_uk, ps),
+      badges: `<span class="b">${esc(r.jurisdiction || r.country)}</span><span class="b ${SAN_D[r.sanction] || "oth"}">${esc(r.sanction)}</span><span class="b g">${esc(r.number)}</span>`
+        + (r.added_run && r.added_run === T.meta.last_run ? '<span class="b new">нове</span>' : ""),
+      lead: r.summary_uk,
+      body: (r.judge || r.judge_position_uk ? `<h4>Суддя</h4><p>${r.judge ? hlp(r.judge, ps) + (r.judge_position_uk ? ", " : "") : ""}${hlp(r.judge_position_uk || "", ps)}</p>` : "")
+        + (arr(r.kategorii).length ? `<h4>Вид порушення</h4><p>${r.kategorii.map((k, i) => i ? esc(k) : `<b>${esc(k)}</b>`).join(" · ")}</p>` : "")
+        + (r.misconduct_uk ? `<h4>Порушення</h4><p>${hlp(r.misconduct_uk, ps)}</p>` : "")
+        + `<h4>Стягнення</h4><div class="op">${hlp(r.sanction_uk || r.sanction, ps)}</div>`
+        + `<h4>Короткий зміст</h4><p>${hlp(r.summary_uk, ps)}</p>`
+        + (arr(r.keywords_uk).length ? `<h4>Ключові слова</h4><p>${hlp(r.keywords_uk.join(" · "), ps)}</p>` : "")
+        + `<h4>Рішення</h4><div class="docs"><div>${esc(r.body)}${r.kind_uk ? ` — ${esc(r.kind_uk)}` : ""}, ${esc(r.number)}, ${fmt(r.date)}${r.date_approx ? " (дата приблизна)" : ""}</div>`
+        + (r.doc_url ? `<div>${linkA(r.doc_url, `Текст рішення (оригінал${r.lang_name ? ", " + esc(r.lang_name) : ""})`)}</div>` : "")
+        + (r.url && r.url !== r.doc_url ? `<div>${linkA(r.url, "Сторінка джерела")}</div>` : "")
+        + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+    };
+  },
+  cite: r => `${(r.body || "").split(" — ").pop()}${r.jurisdiction ? " (" + r.jurisdiction + ")" : ""}, ${r.number}, ${fmt(r.date)}${r.judge ? ", суддя " + r.judge : ""} — ${r.title_uk}.${r.doc_url || r.url ? " " + (r.doc_url || r.url) : ""}`
+};
+
+/* ---------- Практика Верховного Суду ---------- */
+const R_VS = {1: "Зразкова справа", 2: "Велика Палата", 3: "Об'єднана палата", 4: "Палата", 5: "Колегія суддів", 6: "Нові постанови ВП ВС"};
+const fdv = d => d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : "";
+const edr = id => id ? ` · ${linkA("https://reyestr.court.gov.ua/Review/" + id, "ЄДРСР")}` : "";
+const lpdA = id => id ? ` · ${linkA("https://lpd.court.gov.ua/legal-position/" + id, "позиція #" + esc(id))}` : "";
+const TAB_VS = {
+  key: "vs", hash: "vs", noun: nPoz,
+  label: "Практика Верховного Суду", small: "зразкові справи, палати, об'єднані палати, ВП ВС",
+  h1: "Практика Верховного Суду: зразкові справи, Велика Палата, об'єднані палати, палати",
+  sub: "Правові позиції Верховного Суду з Бази правових позицій (lpd.court.gov.ua) і нові постанови Великої Палати з коротким змістом (розділ «Нові постанови ВП ВС» — ще до появи позицій у Базі). Позиції колегій суддів — за кнопкою «+ Колегії суддів».",
+  freq: {text: "позиції lpd — щотижня, у вівторок уранці; нові постанови ВП ВС — у вівторок, четвер і суботу", next: () => nextWeekly([2, 4, 6], 7, 30)},
+  foot: `Джерела: правові позиції — База правових позицій Верховного Суду (lpd.court.gov.ua); розділ «Нові постанови ВП ВС» — постанови Великої Палати в Єдиному державному реєстрі судових рішень (reyestr.court.gov.ua), короткий зміст підготовлено автоматизовано.
+    Класифікацію зразкових справ, ВП, ОП і палат перевірено вручну (позначка «перевірено»). Позиції колегій суддів розмічено автоматично («авто · висока / середня / низька» — надійність розмітки), резюме для них немає.
+    Резюме — для позицій понад 200 слів; для коротших показано текст позиції. Неофіційна копія; чинний текст — на lpd.court.gov.ua і в ЄДРСР.`,
+  async load() {
+    const j = await getJSON(DANI + "vs.json");
+    this.M = j.meta; this.HN = {};
+    for (const [g, l] of Object.entries(j.meta.taksonomiia)) for (const [c, n] of l) this.HN[c] = n;
+    this.HG = {}; for (const [g, l] of Object.entries(j.meta.taksonomiia)) for (const [c] of l) this.HG[c] = g;
+    const o = (j.meta.onovleno || "").split(".");
+    let dg = [];
+    try { dg = ((await getJSON("/vpvs/dajdzhest.json")).p) || []; } catch (e) { dg = []; }
+    return {records: j.p.concat(dg), updated: o.length === 3 ? `${o[2]}-${o[1]}-${o[0]}` : "", meta: j.meta};
+  },
+  extra: {label: T => `+ Колегії суддів (${num(T.meta.kolehii || 0)}, авто)`, loading: "Колегії: завантаження…", chip: ["riv", "5"], load: () => getJSON(DANI + "vk/index.json").then(ix => Promise.all(ix.roky.map(y => getJSON(DANI + "vk/" + y + ".json")))).then(parts => parts.flatMap(j => j.p))},
+  id: r => String(r.i), date: r => r.d,
+  text: r => r.n + " " + r.x + " " + (r.z || ""),
+  filters: [
+    {k: "riv", label: "Рівень", type: "chips", get: r => [String(r.r)], name: v => R_VS[v], def: ["1", "2", "3", "4", "6"], order: "key"},
+    {k: "sud", label: "Суд", get: r => [r.s], all: "Усі суди"},
+    {k: "yur", label: "Юрисдикція", get: r => [r.y], all: "Усі юрисдикції"},
+    {k: "typ", label: "Тип питання", get: r => r.t ? [r.t] : [], name: v => (TAB_VS.M.typy || {})[v] || v, all: "Усі типи питань", order: "freq"},
+    {k: "hal", label: "Галузь", get: r => r.h, name: v => (TAB_VS.HN[v] || v), group: v => TAB_VS.HG[v], all: "Усі галузі", order: "freq"},
+    {k: "ch", label: "Чинність", get: r => [r.c], all: "Будь-яка чинність"},
+  ],
+  toggles: [{k: "perev", label: "Лише перевірені вручну", test: r => !!r.v}],
+  sorts: [{k: "date", label: "Від нових до старих", key: r => (r.d || "0000") + String(r.i).padStart(8, "0")}],
+  charts: [{label: "Позиції за роками рішень", filter: "rik", type: "col"}, {label: "Найбільше позицій — галузі", filter: "hal", type: "bar", top: 8}],
+  card(x, ps) {
+    const HN = this.HN, M = this.M;
+    if (x.dg) {
+      const q = (x.ds || [])[0] || [];
+      return {
+        date: fdv(x.d) || "—", title: hlp(x.n, ps),
+        badges: `<span class="b v2">Нова постанова ВП ВС</span><span class="b">${esc(x.y)}</span>`
+          + (x.c === "містить відступ" ? '<span class="b warn">відступ від висновку</span>' : "")
+          + (x.vr && x.vr !== "повна постанова" ? `<span class="b g">${esc(x.vr)}</span>` : "") + `<span class="b g">№ ${esc(x.ms)}</span>`,
+        lead: x.x,
+        body: (x.rz ? `<h4>Результат</h4><p>${esc(x.rz)}</p>` : "") + `<h4>Короткий зміст</h4><p>${hlp(x.x, ps).replace(/\n/g, "</p><p>")}</p>`
+          + `<h4>Рішення</h4><div class="docs"><div class="main">Велика Палата ВС, постанова від ${esc(fdv(q[1]))} · справа № ${esc(q[0] || "")}${q[2] ? " · провадження № " + esc(q[2]) : ""}${edr(q[4])}</div>`
+          + (x.op ? `<div class="note">Оприлюднено в ЄДРСР ${esc(fdv(x.op))}. Короткий зміст підготовлено автоматизовано; правову позицію в Базі lpd Верховний Суд оприлюднює пізніше.</div>` : "") + "</div>"
+      };
+    }
+    const hs = x.h.map(h => `<span class="b g" title="${esc(HN[h] || h)}">${esc((HN[h] || h).replace(/ \(.*\)$/, ""))}</span>`).join("");
+    const vline = (v, tail) => `<div>${v[2] ? esc(v[2] === "палата" ? "палата" : v[2]) + (v[3] && v[3] !== "Велика Палата" && v[2] !== "ВП" ? " " + esc(v[3]) : "") + " · " : ""}${esc(fdv(v[1])) || "дата не встановлена"} · справа № ${esc(v[0])}${edr(v[4])}${lpdA(v[6])}${v[5] === "ймовірно" ? ` <span class="note">(${tail})</span>` : ""}</div>`;
+    const vu = (x.vu || []).map(v => vline(v, "ймовірно: справу згадано в постанові з відступом")).join("");
+    const vv = (x.vv || []).map(v => vline(v, "ймовірно: за повним текстом постанови")).join("");
+    const main = d => d[0] === x.ms && d[1] === x.d;
+    const docs = [...x.ds].sort((a, b) => main(b) - main(a)).map(d => `<div${main(d) ? ' class="main"' : ""}>${esc(fdv(d[1]))} · справа № ${esc(d[0])}${d[2] ? " · провадження № " + esc(d[2]) : ""}${d[3] ? " · " + esc(d[3]) : ""}${edr(d[4])}${d[5] === 1 ? ' <span class="note">— постанова, якою відступлено від позиції</span>' : d[5] === 2 ? ' <span class="note">— постанова, від висновку якої відступлено</span>' : ""}</div>`).join("");
+    const dr = x.dr && x.dr.length ? `<div class="note">${x.dr[0] === "ймовірно" ? "Ймовірно: " : ""}рішення в Базі lpd не зазначено; встановлено за оглядом ВС і звірено з ЄДРСР. ${esc(x.dr[1])}</div>` : "";
+    return {
+      date: fdv(x.d) || "—", title: hlp(x.n, ps),
+      badges: `<span class="b v${x.r}">${R_VS[x.r]}</span><span class="b">${esc(x.s !== R_VS[x.r] ? x.s : x.y)}</span><span class="b">${esc((M.typy || {})[x.t] || x.t)}${x.pt ? ": " + esc(x.pt) : ""}</span>${hs}`
+        + (x.c === "від неї відступлено" ? `<span class="b bad">від неї відступлено${x.vu && x.vu[0] ? " · " + esc(fdv(x.vu[0][1])) + " № " + esc(x.vu[0][0]) : ""}</span>` : x.c === "містить відступ" ? '<span class="b warn">містить відступ</span>' : "")
+        + (x.v ? '<span class="b g">перевірено</span>' : "") + (x.r === 5 && !x.v ? `<span class="b g" title="Автоматична розмітка: надійність ${esc(x.nd)}">авто · ${esc(x.nd)}</span>` : ""),
+      lead: x.z || x.x,
+      body: (x.z ? `<h4>Резюме</h4><p>${hlp(x.z, ps)}</p><h4>Повний текст позиції</h4><p>${hlp(x.x, ps)}</p>` : `<h4>Позиція</h4><p>${hlp(x.x, ps)}</p>`)
+        + (x.c === "від неї відступлено" ? `<h4>Відступлено в постанові</h4><div class="docs">${vu || '<div class="note">Постанову не встановлено — див. lpd.court.gov.ua</div>'}</div>` : "")
+        + (x.c === "містить відступ" ? `<h4>Відступлено від висновків у постановах</h4><div class="docs">${vv || '<div class="note">Не встановлено — див. текст позиції і постанову в ЄДРСР</div>'}</div>` : "")
+        + `<h4>Рішення</h4><div class="docs">${docs || '<div class="note">Реквізити рішення в Базі правових позицій не зазначено — див. позицію на lpd.court.gov.ua</div>'}${dr}</div>`
+        + `<h4>Юрисдикція · рубрики lpd</h4><p class="note">${esc(x.y)} · ${esc((x.rb || []).join("; "))}</p>`
+        + `<div class="docs">${linkA("https://lpd.court.gov.ua/legal-position/" + x.i, `Позиція на lpd.court.gov.ua (#${esc(x.i)})`)}</div>`
+    };
+  },
+  cite(x) {
+    if (x.dg) { const q = (x.ds || [])[0] || []; return `Велика Палата Верховного Суду, постанова від ${fdv(q[1])} у справі № ${q[0]}${q[2] ? " (провадження № " + q[2] + ")" : ""} — ${x.n}. https://reyestr.court.gov.ua/Review/${q[4]}`; }
+    const d = (x.ds || []).find(d => d[0] === x.ms && d[1] === x.d) || (x.ds || [])[0];
+    const kind = x.r === 1 ? "рішення" : "постанова";
+    const who = x.r === 2 ? "Велика Палата Верховного Суду" : `Верховний Суд у складі ${x.r === 3 ? "об'єднаної палати" : x.r === 4 ? "палати" : "колегії суддів"} ${x.s}`;
+    return `Правова позиція: «${x.n}». ${d ? `${who}, ${kind} від ${fdv(d[1])} у справі № ${d[0]}${d[2] ? " (провадження № " + d[2] + ")" : ""}.` : "Реквізити рішення в Базі не зазначено."} https://lpd.court.gov.ua/legal-position/${x.i}`;
+  }
+};
+
+/* ---------- Українська дисциплінарна практика щодо суддів ---------- */
+const ORG_UA = {"1дп": "Перша Дисциплінарна палата", "2дп": "Друга Дисциплінарна палата", "3дп": "Третя Дисциплінарна палата", "ВРП": "Вища рада правосуддя", "ВП ВС": "Велика Палата ВС"};
+const ORG_SH = {"1дп": "1ДП", "2дп": "2ДП", "3дп": "3ДП", "ВРП": "ВРП", "ВП ВС": "ВП ВС"};
+const RZ_UA = v => /притягнуто/.test(v) ? "bad" : /скасовано/.test(v) ? "mid" : /відмовлено|закрито/.test(v) ? "good" : /без змін/.test(v) ? "oth" : "g";
+const uaLink = (T, id, label) => id ? `<a href="#ua?id=${encodeURIComponent(id)}">${esc(label || id.split(":").slice(1).join(" "))}</a>` : "";
+function uaPereh(r, by) {           // результат перегляду рішення вищою інстанцією
+  if (r.o === "ВРП") { const v = r.vp && by.get(r.vp); return v ? "ВП ВС: " + (v.dv || "переглянуто") : "не оскаржувалось до ВП ВС або не встановлено"; }
+  if (r.o === "ВП ВС") return "";
+  const v = (r.vrp || []).map(id => by.get(id)).filter(Boolean);
+  if (!v.length) return "не оскаржувалось до ВРП або не встановлено";
+  return "ВРП: " + v.map(x => x.v).join("; ");
+}
+const TAB_UA = {
+  key: "ua", hash: "ua", noun: nRish,
+  label: "Українська дисциплінарна практика щодо суддів", small: "ДП, ВРП, ВП ВС",
+  h1: "Українська дисциплінарна практика щодо суддів: Дисциплінарні палати, ВРП, Велика Палата ВС",
+  sub: "Рішення Дисциплінарних палат по суті, рішення Вищої ради правосуддя за скаргами на них і постанови Великої Палати Верховного Суду — з ланцюжками «Дисциплінарна палата → ВРП → ВП ВС». Суддів названо першою літерою прізвища.",
+  freq: {text: "постанови ВП ВС — у вівторок, четвер і суботу вранці; рішення ДП і ВРП — щовівторка з відкритих даних ВРП (надходять туди із затримкою 1–2 місяці)", next: () => nextWeekly([2, 4, 6], 7, 30)},
+  foot: `Джерела — лише загальнодоступні матеріали: сайт Вищої ради правосуддя (hcj.gov.ua), відкриті дані ВРП (data.gov.ua), ЄДРСР. Історію справи (ланцюжки ДП → ВРП → ВП ВС) встановлено автоматично за номерами рішень; короткий зміст підготовлено автоматизовано.`,
+  async load() {
+    const d = await getJSON("/ua/dani.json");
+    this.M = d.meta || {};
+    const kv = this.filters.find(f => f.k === "kv");
+    kv.list = Object.keys(this.M.kvalifikatsii || {}).map(k => k + " ч. 1 ст. 106");
+    return {records: d.rishennia || [], updated: (d.meta || {}).onovleno, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.d,
+  text: r => [r.t, r.n, r.pr, r.s, r.rez, (r.poz || []).join(" "), (r.stj || []).join(" "), (r.rz || []).join(" "), (r.kv || []).join(" "), (r.tm || []).map(t => (TAB_UA.M.temy || {})[t] || t).join(" ")].join(" "),
+  filters: [
+    {k: "org", label: "Орган", type: "chips", get: r => [r.o], name: v => ORG_SH[v] || v, def: [], order: "key"},
+    {k: "rez", label: "Результат", get: r => r.rs ? [r.rs] : [], all: "Будь-який результат", order: "list",
+      list: ["притягнуто до відповідальності", "відмовлено у притягненні", "рішення ДП залишено без змін", "рішення ДП змінено",
+        "рішення ДП скасовано частково", "рішення ДП скасовано", "рішення ВРП залишено без змін", "рішення ВРП скасовано частково",
+        "рішення ВРП скасовано", "ухвалу залишено без змін", "ухвалу скасовано", "інше"]},
+    {k: "stj", label: "Стягнення", get: r => (r.stj || []).map(stjBase), all: "Будь-яке стягнення", order: "list",
+      list: ["попередження", "догана", "сувора догана", "тимчасове відсторонення", "переведення до суду нижчого рівня", "звільнення"]},
+    {k: "kv", label: "Кваліфікація (ч. 1 ст. 106 Закону)", get: r => r.kv || [], name: kvName, all: "Будь-яка підстава", order: "list", list: []},
+    {k: "tema", label: "Тема", get: r => r.tm || [], name: v => (TAB_UA.M.temy || {})[v] || v, all: "Усі теми", order: "key"},
+    {k: "per", label: "Перегляд вищим органом", get: r => { const p = uaPereh(r, TAB_UA.byId); return p ? [p] : []; }, all: "Будь-який", order: "freq"},
+    {k: "sud", label: "Суд", get: r => r.s ? [r.s] : [], all: "Усі суди", order: "freq"},
+  ],
+  toggles: [{k: "lanc", label: "Лише оскаржені (ВРП, ВП ВС)", test: r => !!((Array.isArray(r.vrp) && r.vrp.length) || r.vp || (r.vpx || []).length)},
+    {k: "povt", label: "Із повторним розглядом після скасування ВП ВС", test: r => !!r.povt}],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => (r.d || "") + r.id}],
+  charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Застосовані стягнення", filter: "stj", type: "bar", top: 6},
+    {label: "Найчастіші теми", filter: "tema", type: "bar", top: 10}],
+  card(r, ps, T) {
+    const by = T.byId, M = T.M || {};
+    const chain = [];
+    if (r.dp) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, r.dp)}</div>`);
+    else if (r.dpn) chain.push(`<div>Рішення Дисциплінарної палати: № ${esc(r.dpn)} <span class="note">(у реєстрі не знайдено)</span></div>`);
+    (Array.isArray(r.vrp) ? r.vrp : []).forEach(id => { const v = by.get(id); chain.push(`<div>Рішення ВРП: ${uaLink(T, id)}${v ? " — " + esc(v.v) + ", " + fmt(v.d) : ""}</div>`); });
+    if (typeof r.vrp === "string") { const v = by.get(r.vrp); chain.push(`<div>Рішення ВРП, що переглядалось: ${uaLink(T, r.vrp)}${v ? ", " + fmt(v.d) : ""}</div>`); if (v && v.dp) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, v.dp)}</div>`); }
+    if (r.vp) { const v = by.get(r.vp); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, r.vp, v ? v.n + ", " + fmt(v.d) : "")}${v && v.dv ? " — рішення ВРП " + esc(v.dv) : ""}</div>`); }
+    if (r.dpx) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, r.dpx)}</div>`);
+    (r.vpx || []).forEach(id => { const v = by.get(id); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, id, v ? v.n + ", " + fmt(v.d) : "")}</div>`); });
+    const docs = [r.hcj && linkA(r.hcj, "Сторінка рішення на hcj.gov.ua"), r.hcjf && linkA(r.hcjf, "Текст рішення (hcj.gov.ua)"),
+      r.edrsr && linkA(r.edrsr, "Текст постанови в ЄДРСР"), !r.hcjf && r.dr && linkA(r.dr, "Текст рішення (Google Диск)"),
+      ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (Google Диск)`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
+    return {
+      date: fmt(r.d), title: hlp(r.t, ps),
+      badges: `<span class="b">${esc(ORG_SH[r.o] || r.o)}</span>` + (r.rs ? `<span class="b ${RZ_UA(r.rs)}">${esc(r.rs)}</span>` : "")
+        + (r.stj || []).map(v => `<span class="b">${esc(v)}</span>`).join("")
+        + (r.kv || []).map(v => `<span class="b g">${esc(v.replace(" ч. 1 ст. 106", ""))}</span>`).join("") + `<span class="b g">№ ${esc(r.n)}</span>`,
+      lead: r.rez || "",
+      body: `<h4>Рішення</h4><div class="docs"><div>${esc(ORG_UA[r.o] || r.o)}, ${r.o === "ВП ВС" ? "постанова" : "рішення"} від ${fmt(r.d)} № ${esc(r.n)}${r.pr ? " (провадження № " + esc(r.pr) + ")" : ""}</div>${r.s ? `<div>Суд: ${esc(r.s)}</div>` : ""}</div>`
+        + (r.rs || (r.rz || []).length ? `<h4>Результат</h4><p>${esc(uaRez(r))}</p>` : "")
+        + (r.rez ? `<h4>Короткий зміст</h4><p>${hlp(r.rez, ps)}</p>` : "")
+        + ((r.stj || []).length ? `<h4>Стягнення</h4><p>${esc(r.stj.join("; "))}</p>` : "")
+        + ((r.poz || []).length ? `<h4>Ключові позиції</h4><ul>${r.poz.map(p => `<li>${hlp(p, ps)}</li>`).join("")}</ul>` : "")
+        + ((r.kv || []).length ? `<h4>Кваліфікація (ч. 1 ст. 106 Закону «Про судоустрій і статус суддів»)</h4><ul>${r.kv.map(v => `<li>${esc(kvName(v))}</li>`).join("")}</ul>` : "")
+        + ((r.tm || []).length ? `<h4>Теми</h4><p>${esc(r.tm.map(t => (M.temy || {})[t] || t).join(" · "))}</p>` : "")
+        + ((r.lan || []).length > 1 ? `<h4>Історія справи${r.povt ? " (повторний розгляд після скасування ВП ВС)" : ""}</h4><ol class="docs ist">${r.lan.map(id => {
+            const v = by.get(id); if (!v) return "";
+            const nm = `${ORG_SH[v.o] || v.o}, ${fmt(v.d)} № ${v.n}`;
+            return `<li>${id === r.id ? `<b>${esc(nm)}</b> (це рішення)` : uaLink(T, id, nm)}${v.rs ? " — " + esc(v.rs) : ""}${(v.stj || []).length ? "; " + esc(v.stj.join(", ")) : ""}</li>`;
+          }).join("")}</ol><div class="note">Встановлено автоматично за номерами рішень у назвах і текстах.</div>`
+          : chain.length ? `<h4>Ланцюжок перегляду</h4><div class="docs">${chain.join("")}<div class="note">Встановлено автоматично за номером рішення в назві чи тексті.</div></div>` : "")
+        + (docs ? `<h4>Документи</h4><div class="docs">${docs}</div>` : "")
+    };
+  },
+  cite: r => `${ORG_UA[r.o] || r.o}, ${r.o === "ВП ВС" ? "постанова" : "рішення"} від ${fmt(r.d)} № ${r.n}${r.pr ? " (провадження № " + r.pr + ")" : ""} — ${r.t}${r.hcj || r.edrsr ? " " + (r.hcj || r.edrsr) : ""}`
+};
+
+function kvName(v) {
+  const k = String(v || "").replace(" ч. 1 ст. 106", ""), t = ((TAB_UA.M || {}).kvalifikatsii || {})[k];
+  return t ? `${k} — ${t}` : k;
+}
+
+function uaRez(r) {
+  const extra = (r.rz || []).filter(x => !(r.rs || "").includes(x) && !/^(притягнуто|відмовлено у притягненні|залишено без змін|скасовано|змінено|рішення залишено без змін|рішення скасовано)$/.test(x));
+  return [r.rs, ...extra].filter(Boolean).join("; ");
+}
+
+function stjBase(v) {
+  v = String(v || "");
+  if (v.startsWith("тимчасове відсторонення")) return "тимчасове відсторонення";
+  if (v.includes("переведення")) return "переведення до суду нижчого рівня";
+  if (v.includes("звільнення")) return "звільнення";
+  return v;
+}
+
+const TABS = [TAB_K, TAB_VC, TAB_D, TAB_VS, TAB_UA];

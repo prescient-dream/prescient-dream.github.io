@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="derzh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case-law: all in one</title>
+<meta name="author" content="В'ячеслав Плескач">
+<meta name="description" content="Зарубіжна конституційна і дисциплінарна практика щодо суддів, практика Верховного Суду та українська дисциплінарна практика щодо суддів — в одному місці, з пошуком і фільтрами">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%230057b8'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E§%3C/text%3E%3C/svg%3E">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="Опис ресурсу для ШІ">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<script>
+/* тема, вкладка й лічильник — до завантаження лічильника, щоб перший перегляд зарахувався саме відкритій вкладці */
+(function () {
+  try { var t = localStorage.getItem("cl:tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  var H = {k: "#konstytutsiina", vc: "#venetsiiska", d: "#dystsyplinarna", vs: "#vs", ua: "#ua"};
+  if (!/^#(konstytutsiina|venetsiiska|dystsyplinarna|vs|ua)(\?.*)?$/.test(location.hash)) {
+    var s = null;
+    try { s = localStorage.getItem("case-law-all-in-one:vkladka"); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search + (H[s] || H.k)); } catch (e) {}
+  }
+  window.goatcounter = {path: function (p) { return p + location.hash.split("?")[0]; }};
+})();
+</script>
+<script data-goatcounter="https://prescient-dream.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+/* ---------- теми: лише змінні; розмітка спільна ---------- */
+:root, [data-theme="spokii"] {
+  --chart:#2c66a3;
+  --bg:#f7f6f3; --card:#fff; --ink:#1d1d1b; --mute:#64635f; --line:#e4e2dc; --acc:#1f4e79; --acc2:#e8eef5; --mark:#fff2a8;
+  --top:#f7f6f3; --top-ink:#1d1d1b; --top-line:#e4e2dc; --stripe:transparent;
+  --bad:#8a1f1f; --bad2:#f6e7e7; --good:#2f5f2a; --good2:#e9f1e6; --mid:#7a5a12; --mid2:#f5efe1; --oth:#4b437a; --oth2:#efeef8; --g:#4a4945; --g2:#f0efeb;
+  --hf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --bf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --r:8px; --h1w:650;
+}
+[data-theme="arkhiv"] {
+  --chart:#9b2c3a;
+  --bg:#f4eee2; --card:#fffdf7; --ink:#2b2520; --mute:#6a6056; --line:#e2d7c3; --acc:#7a1f2b; --acc2:#f4e4e1; --mark:#f7e3a1;
+  --top:#f4eee2; --top-ink:#2b2520; --top-line:#cdbfa6; --stripe:#7a1f2b;
+  --bad:#7a1f2b; --bad2:#f4e4e1; --good:#3e5d2c; --good2:#e8eedc; --mid:#7a5512; --mid2:#f3e8cf; --oth:#4f4466; --oth2:#ece6f0; --g:#5a5048; --g2:#efe8dc;
+  --hf:"PT Serif",Georgia,"Times New Roman",serif; --bf:"Source Sans 3","PT Sans",system-ui,sans-serif; --r:4px; --h1w:700;
+}
+[data-theme="derzh"] {
+  --chart:#0057b8;
+  --bg:#ffffff; --card:#fff; --ink:#111; --mute:#555c66; --line:#dde2e8; --acc:#0057b8; --acc2:#e7f0fb; --mark:#ffe766;
+  --top:#0057b8; --top-ink:#fff; --top-line:#0057b8; --stripe:#ffd500;
+  --bad:#a1161f; --bad2:#fbe9ea; --good:#1f6b33; --good2:#e6f3e9; --mid:#7d5a00; --mid2:#fdf3d6; --oth:#3d3d8f; --oth2:#ecebfa; --g:#3f454d; --g2:#f1f3f5;
+  --hf:"Source Sans 3",system-ui,sans-serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:3px; --h1w:700;
+}
+[data-theme="ievro"] {
+  --chart:#1d4f91;
+  --bg:#edf0f4; --card:#fff; --ink:#1b2633; --mute:#5a6675; --line:#d8dee6; --acc:#1d4f91; --acc2:#e5edf8; --mark:#fff0a0;
+  --top:#10284e; --top-ink:#fff; --top-line:#10284e; --stripe:#c9a227;
+  --bad:#9b1c1c; --bad2:#f8e8e8; --good:#25643a; --good2:#e5f2ea; --mid:#7a5a12; --mid2:#f6efdc; --oth:#47407a; --oth2:#eceaf6; --g:#46505c; --g2:#eef1f4;
+  --hf:"Source Sans 3",system-ui,sans-serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:2px; --h1w:600;
+}
+[data-theme="nich"] {
+  --chart:#6f9be6;
+  --bg:#15171c; --card:#1d2027; --ink:#e8e6e1; --mute:#a5a29b; --line:#2f333c; --acc:#8fb7ff; --acc2:#243149; --mark:#5c4d12;
+  --top:#15171c; --top-ink:#e8e6e1; --top-line:#2f333c; --stripe:transparent;
+  --bad:#ffb3ac; --bad2:#3d2023; --good:#a6d99a; --good2:#1f3321; --mid:#f2cf7c; --mid2:#3a2f14; --oth:#c7bdff; --oth2:#2c2846; --g:#c9c6bf; --g2:#2a2d34;
+  --hf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --bf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --r:8px; --h1w:600;
+  color-scheme: dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.55 var(--bf);background:var(--bg);color:var(--ink)}
+a{color:var(--acc)}
+.lnk{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.lnk.ok{color:var(--good);text-decoration:none}
+.btn{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--acc);border-radius:var(--r);background:var(--card);color:var(--acc);cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* шапка */
+.top{background:var(--top);color:var(--top-ink);border-bottom:1px solid var(--top-line);box-shadow:inset 0 -3px 0 var(--stripe)}
+.top-in{max-width:1280px;margin:0 auto;padding:10px 24px 12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--hf);letter-spacing:.02em;color:inherit;text-decoration:none;margin-right:auto}
+.logo{width:30px;height:30px;flex:none}
+.gs{flex:0 1 420px;min-width:220px}
+.gs input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.gres{max-width:1280px;margin:0 auto;padding:8px 24px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gi{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 11px;cursor:pointer}
+.gi[disabled]{opacity:.55;cursor:default}.gi.wait{border-style:dashed}
+header.h{max-width:1280px;margin:0 auto;padding:18px 24px 0}
+h1{font:var(--h1w) 23px/1.3 var(--hf);margin:0 0 4px}
+.sub{color:var(--mute);font-size:13.5px}
+.upd{color:var(--mute);font-size:13px;margin-top:3px}.upd b{color:var(--ink);font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tab{border:1px solid transparent;border-bottom:none;background:none;padding:9px 12px 8px;font:inherit;font-size:14px;color:var(--mute);cursor:pointer;border-radius:var(--r) var(--r) 0 0;margin-bottom:-1px;text-align:center;line-height:1.3}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--card);border-color:var(--line);color:var(--acc);font-weight:600;box-shadow:inset 0 3px 0 var(--acc)}
+.tab small{display:block;font-size:11px;font-weight:400;color:var(--mute);margin-top:1px}
+.tab .n{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px 40px}
+.panel[hidden]{display:none}
+
+/* розкладка: фільтри зліва */
+.layout{display:grid;grid-template-columns:270px 1fr;gap:22px;align-items:start;margin-top:16px}
+.side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px}
+.side-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.side-h b{font:600 14px var(--hf);margin-right:auto}
+.side .close{display:none;font-size:18px;text-decoration:none}
+.f{margin:10px 0}.f label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.f select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
+.f.on select{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.chips,.tg{display:flex;gap:6px;flex-wrap:wrap}.tg{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
+.chip .c{color:var(--mute);font-size:12px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--card)}.chip.on .c{color:inherit;opacity:.8}
+.chip.extra{border-style:dashed}
+.main{min-width:0}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:0 0 8px;display:flex;gap:8px}
+.bar .q{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.bar select{padding:7px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
+.fbtn{display:none}
+.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 0 8px;border-bottom:1px solid var(--line)}
+.count{color:var(--mute);font-size:13px;margin-right:4px}
+.chipsel{display:contents}
+.sel{font:inherit;font-size:12.5px;border:1px solid var(--acc);background:var(--acc2);color:var(--acc);border-radius:999px;padding:2px 10px;cursor:pointer}
+.ovt{margin-left:auto}
+.empty{color:var(--mute);padding:20px 0}
+
+/* картки */
+.list{margin-top:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:6px 0}
+details[open]{box-shadow:0 1px 6px rgba(0,0,0,.07)}
+summary{list-style:none;cursor:pointer;padding:10px 14px;display:grid;grid-template-columns:90px 1fr;gap:3px 12px}
+summary::-webkit-details-marker{display:none}
+.date{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;padding-top:2px}
+.title{font:600 15px/1.4 var(--hf);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+details[open] .title{-webkit-line-clamp:unset}
+.meta{grid-column:2;display:flex;gap:5px;flex-wrap:wrap;font-size:12px}
+.lead{grid-column:2;color:var(--mute);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+details[open] .lead{display:none}
+.b{padding:1px 7px;border-radius:4px;background:var(--acc2);color:var(--acc)}
+.b.g{background:var(--g2);color:var(--g)}
+.b.bad{background:var(--bad2);color:var(--bad)}.b.good{background:var(--good2);color:var(--good)}.b.mid{background:var(--mid2);color:var(--mid)}.b.oth{background:var(--oth2);color:var(--oth)}
+.b.new{background:var(--mark);color:var(--ink)}.b.warn{background:var(--mid2);color:var(--mid)}
+.b.v1{background:var(--bad2);color:var(--bad)}.b.v2{background:var(--acc2);color:var(--acc)}.b.v3{background:var(--good2);color:var(--good)}.b.v4{background:var(--mid2);color:var(--mid)}.b.v5{background:var(--oth2);color:var(--oth)}
+.body{padding:2px 14px 14px 116px;border-top:1px solid var(--line)}
+.acts{display:flex;gap:16px;justify-content:flex-end;padding:8px 0 0}
+.body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.body p{margin:4px 0;white-space:pre-line}
+.op{background:var(--g2);border-left:3px solid var(--acc);padding:6px 10px;margin:4px 0;white-space:pre-line}
+.docs div{font-size:13px;margin:2px 0}.docs .main{font-weight:600}
+.more{display:block;margin:14px auto}
+mark{background:var(--mark);color:inherit;padding:0 1px}
+.note{font-size:12px;color:var(--mute)}
+.soon{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:18px 0;padding:18px 20px}
+.soon h2{font:600 17px var(--hf);margin:0 0 6px}.soon p{margin:6px 0;color:var(--mute)}
+
+/* огляд у діаграмах: одна серія, колір — акцент теми; значення на кінці */
+.ov{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.ov>.note{grid-column:1/-1;margin:0}
+.ch{margin:0}.ch figcaption{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.ch.col .plot{display:flex;align-items:flex-end;gap:2px;height:140px;border-bottom:1px solid var(--line)}
+.cb{flex:1;max-width:48px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--ink);position:relative}
+.cb .m{width:min(24px,80%);background:var(--chart);border-radius:4px 4px 0 0}
+.cb .v{font-size:11px;color:var(--ink);margin-bottom:2px}
+.cb .x{position:absolute;bottom:-18px;font-size:11px;color:var(--mute)}
+.ch.col{padding-bottom:18px}
+.cb:hover .m,.hb:hover .m{opacity:.8}
+.ch.hbar .plot{display:flex;flex-direction:column;gap:4px}
+.hb{display:grid;grid-template-columns:minmax(0,52%) 1fr;gap:8px;align-items:center;background:none;border:0;padding:0;cursor:pointer;font:inherit;text-align:left;color:var(--ink)}
+.hb .x{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .t{display:flex;align-items:center;gap:6px}
+.hb .m{height:14px;background:var(--chart);border-radius:0 4px 4px 0}
+.hb .v{font-size:11.5px}
+.tip{position:absolute;z-index:50;background:var(--ink);color:var(--bg);font-size:12.5px;padding:5px 9px;border-radius:6px;pointer-events:none;max-width:240px}
+
+footer{max-width:1280px;margin:0 auto;padding:16px 24px 40px;color:var(--mute);font-size:12.5px;border-top:1px solid var(--line)}
+footer .fr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}
+footer select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink)}
+
+/* вузький екран: фільтри — висувна панель */
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .side{display:none}
+  .panel.side-open .side{display:block;position:fixed;inset:0 0 0 auto;width:min(360px,92vw);max-height:none;height:100vh;z-index:40;border-radius:0;box-shadow:-4px 0 20px rgba(0,0,0,.2)}
+  .side .close{display:inline}
+  .fbtn{display:inline-block}
+  .bar{flex-wrap:wrap}.bar .q{flex:1 1 100%}.bar select{flex:1;min-width:0}
+  .tabs{grid-template-columns:1fr 1fr}
+  .tab{font-size:13px}
+  .ov{grid-template-columns:1fr}
+  .body{padding-left:14px}summary{grid-template-columns:1fr}.meta,.lead{grid-column:1}
+  .top-in{padding:10px 16px}header.h,.wrap{padding-left:16px;padding-right:16px}
+}
+@media print{
+  .top,.tabs,.side,.bar,.act,.ov,.more,.acts,footer .fr{display:none!important}
+  .layout{display:block}body{background:#fff}details{break-inside:avoid;border-color:#ccc}
+}
+
+.zaborona{color:#c8102e;font-weight:700;margin:10px 0 0}
+[data-theme="nich"] .zaborona{color:#ff7b7b}
+.ukladach{color:#0b2a6b;font-weight:700}
+[data-theme="nich"] .ukladach{color:#8fb4ff}
+.ist{padding-left:1.3em;margin:4px 0}
+.ist li{margin:2px 0}
+</style>
+</head>
+<body>
+<noscript><p style="padding:12px 24px">Інтерактивна сторінка потребує JavaScript. Уся практика є в <a href="/tekst/">текстовій версії</a>; опис ресурсу для ШІ — <a href="/llms.txt">llms.txt</a>.</p></noscript>
+<div class="top"><div class="top-in">
+  <a class="brand" href="#" onclick="return false"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="23" font-size="19" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">§</text></svg>Case-law: all in one</a>
+  <div class="gs"><input id="gq" type="search" placeholder="Пошук у всіх розділах" aria-label="Пошук у всіх розділах"></div>
+</div></div>
+<div class="gres" id="gres" hidden></div>
+<header class="h">
+<h1 id="h1">Case-law: all in one</h1>
+<div class="sub" id="sub"></div>
+<div class="upd" id="upd"></div>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Розділи"></nav>
+</header>
+<div class="wrap" id="panels"></div>
+<footer>
+<div id="foot"></div>
+<div class="fr">
+<label>Стиль сторінки: <select id="theme">
+<option value="derzh">Державний (основний)</option>
+<option value="spokii">Спокійний</option>
+<option value="arkhiv">Судовий архів</option>
+<option value="ievro">Європейський</option>
+<option value="nich">Нічний</option>
+</select></label>
+<a href="/tekst/">Текстова версія (для ШІ й читачів без JavaScript)</a>
+<a href="/llms.txt">llms.txt</a>
+<span>Case-law: all in one · <b class="ukladach">Укладач (автор ресурсу): В'ячеслав Плескач</b></span>
+</div>
+<p class="zaborona">Комерційне використання інформації з цього ресурсу автором суворо заборонено!</p>
+</footer>
+<script>
+/* ================= Спільний механізм вкладок ================= */
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = d => d ? String(d).slice(0, 10).split("-").reverse().join(".") : "—";
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const nRish = n => `${num(n)} ${plural(n, "рішення", "рішення", "рішень")}`;
+const nPoz = n => `${num(n)} ${plural(n, "позиція", "позиції", "позицій")}`;
+const nDok = n => `${num(n)} ${plural(n, "документ", "документи", "документів")}`;
+const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+
+/* ---------- найближче оновлення (за розкладом запланованих завдань, час київський) ---------- */
+function kyivNow() { const s = new Date().toLocaleString("en-US", {timeZone: "Europe/Kyiv"}); return new Date(s); }
+function nextWeekly(days, h, m) {
+  const now = kyivNow();
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now); d.setDate(now.getDate() + i); d.setHours(h, m, 0, 0);
+    if (days.includes(d.getDay()) && d > now) return d;
+  }
+}
+function nextMonthly(day, h, m) {
+  const now = kyivNow(), d = new Date(now.getFullYear(), now.getMonth(), day, h, m);
+  if (d <= now) d.setMonth(d.getMonth() + 1);
+  return d;
+}
+const DN = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п'ятниця", "субота"];
+const fmtNext = d => d ? `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()} (${DN[d.getDay()]})` : "";
+
+/* ---------- пошук: усі слова; * — будь-яке закінчення ---------- */
+function pats(q) {
+  return (q || "").trim().split(/\s+/).filter(Boolean).map(t => {
+    const st = t.endsWith("*"); t = t.replace(/\*+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return t ? new RegExp(st ? t + "[\\p{L}\\d'’ʼ-]*" : t, "iu") : null;
+  }).filter(Boolean);
+}
+function hlp(s, ps) {
+  s = esc(s || "");
+  if (!ps || !ps.length) return s;
+  const re = new RegExp(ps.map(p => p.source).join("|"), "giu");
+  return s.replace(re, m => "<mark>" + m + "</mark>");
+}
+
+/* ---------- адреса сторінки запису в текстовій версії (те саме правило — у tools/tekst.py: slug) ---------- */
+function fnv(str) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(str)) h = Math.imul(h ^ b, 0x01000193) >>> 0; return h.toString(16).padStart(8, "0"); }
+function slug(id) {
+  id = String(id); let s = id.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  if (/[^\x00-\x7f]/.test(id) || s.length > 80 || !s) s = (s ? s.slice(0, 60).replace(/-+$/, "") + "-" : "") + fnv(id);
+  return s;
+}
+const recUrl = (T, id) => location.origin + "/tekst/" + T.key + "/r/" + slug(id) + ".html";
+
+/* ---------- копіювання ---------- */
+function copyText(t, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = "Скопійовано"; btn.classList.add("ok"); setTimeout(() => { btn.textContent = o; btn.classList.remove("ok"); }, 1600); };
+  const fallback = () => { const a = document.createElement("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select();
+    try { document.execCommand("copy"); done(); } catch (e) { prompt("Скопіюйте:", t); } a.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+}
+
+/* ---------- підказка до діаграм ---------- */
+const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.addEventListener("DOMContentLoaded", () => document.body.appendChild(tip));
+function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; const r = e.target.getBoundingClientRect(); tip.style.left = Math.min(window.innerWidth - 240, Math.max(8, r.left + r.width / 2 - 110)) + "px"; tip.style.top = (window.scrollY + r.top - 44) + "px"; }
+function hideTip() { tip.hidden = true; }
+
+
+/* ================= Вкладки: джерела даних, фільтри, картки, реквізити ================= */
+
+const DANI = "/dani/";   // дані вкладок — на цьому ж сайті (копіює щоденна автоматизація)
+
+const getJSON = url => fetch(url, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+const arr = v => Array.isArray(v) ? v : (v ? [v] : []);
+const linkA = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : "";
+
+/* ---------- Зарубіжна конституційна практика ---------- */
+const RES_K = {"неконституційний": "bad", "незаконний (скасовано)": "bad", "частково неконституційний": "mid",
+  "конституційний": "good", "неконституційний (законодавча прогалина)": "mid", "тлумачення": "oth", "інше": "oth"};
+const TAB_K = {
+  key: "k", hash: "konstytutsiina", noun: nRish,
+  label: "Зарубіжна конституційна практика",
+  h1: "Рішення конституційних судів: контроль конституційності актів",
+  sub: "Рішення по суті щодо конституційності законів, підзаконних актів і міжнародних договорів. Короткий зміст і переклад резолютивної частини — українською.",
+  freq: {text: "щотижня, у п'ятницю ввечері", next: () => nextWeekly([5], 23, 30)},
+  foot: `Джерела — офіційні сайти та відкриті дані конституційних судів.
+    Короткий зміст і переклад підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з оригіналом рішення за посиланням.`,
+  async load() {
+    const d = await getJSON(DANI + "k.json");
+    return {records: d.rishennia || [], updated: (d.meta || {}).updated, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.date,
+  text: r => [r.title_uk, r.act_uk, r.summary_uk, r.operative_uk, r.number, r.country, r.court_name, arr(r.keywords_uk).join(" ")].join(" "),
+  filters: [
+    {k: "sud", label: "Суд", get: r => [r.court], name: (v, r) => r ? r.country : v, all: "Усі суди", byName: true},
+    {k: "kat", label: "Категорія", get: r => arr(r.kategorii), all: "Усі категорії", order: "freq"},
+    {k: "pr", label: "Принцип", get: r => arr(r.pryntsypy), all: "Усі принципи", order: "freq"},
+    {k: "rez", label: "Результат", get: r => [r.result], all: "Будь-який результат"},
+  ],
+  toggles: [
+    {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
+    {k: "ofits", label: "Лише з офіційних джерел", test: r => r.official !== false},
+  ],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Найбільше рішень — суди", filter: "sud", type: "bar", top: 8}],
+  card(r, ps, T) {
+    return {
+      date: fmt(r.date), title: hlp(r.title_uk, ps),
+      badges: `<span class="b">${esc(r.country)}</span><span class="b ${RES_K[r.result] || "oth"}">${esc(r.result)}</span><span class="b g">${esc(r.number)}</span>`
+        + (r.added_run && r.added_run === T.meta.last_run ? '<span class="b new">нове</span>' : "")
+        + (r.official === false ? '<span class="b warn">неофіційне джерело</span>' : ""),
+      lead: r.summary_uk,
+      body: (r.act_uk ? `<h4>Предмет перевірки</h4><p>${hlp(r.act_uk, ps)}</p>` : "")
+        + `<h4>Короткий зміст</h4><p>${hlp(r.summary_uk, ps)}</p>`
+        + (r.operative_uk ? `<h4>Резолютивна частина (переклад)</h4><div class="op">${hlp(r.operative_uk, ps)}</div>` : "")
+        + (arr(r.kategorii).length ? `<h4>Категорія</h4><p>${esc(r.kategorii.join(" · "))}</p>` : "")
+        + (arr(r.pryntsypy).length ? `<h4>Принципи</h4><p>${esc(r.pryntsypy.join(" · "))}</p>` : "")
+        + (arr(r.keywords_uk).length ? `<h4>Ключові слова</h4><p>${hlp(r.keywords_uk.join(" · "), ps)}</p>` : "")
+        + `<h4>Рішення</h4><div class="docs"><div>${esc(r.court_name)}${r.kind_uk ? ", " + esc(r.kind_uk) : ""}, ${esc(r.number)}, ${fmt(r.date)}${r.published ? ` (оприлюднено ${fmt(r.published)})` : ""}</div>`
+        + (r.url ? `<div>${linkA(r.url, "Сторінка рішення на сайті суду")}</div>` : "")
+        + (r.doc_url && r.doc_url !== r.url ? `<div>${linkA(r.doc_url, `Текст рішення (оригінал${r.lang_name ? ", " + esc(r.lang_name) : ""})`)}</div>` : "")
+        + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+        + (arr(r.analogichni).length ? `<h4>Аналогічні рішення щодо тієї самої норми (${r.analogichni.length})</h4><div class="docs">${r.analogichni.map(x =>
+          `<div>${esc(x.number)}, ${fmt(x.date)}${x.url ? " — " + linkA(x.url, "сторінка") : ""}${x.doc_url && x.doc_url !== x.url ? ", " + linkA(x.doc_url, "текст") : ""}${x.note ? ` <span class="note">(${esc(x.note)})</span>` : ""}</div>`).join("")}</div>` : "")
+    };
+  },
+  cite: r => `${r.court_name} (${r.country}), ${r.kind_uk ? r.kind_uk.replace(/\s*\(.*\)$/, "") + " " : ""}від ${fmt(r.date)} № ${r.number} — ${r.title_uk}.${r.url ? " " + r.url : ""}`
+};
+
+/* ---------- Висновки Венеційської комісії ---------- */
+const ST_VC = s => /ще не схвалено/.test(s || "") ? "warn" : "good";
+const TAB_VC = {
+  key: "vc", hash: "venetsiiska", noun: nDok,
+  label: "Венеційська комісія", small: "висновки, доповіді, amicus curiae",
+  h1: "Висновки Венеційської комісії",
+  sub: "Висновки, доповіді, amicus curiae та інші документи Європейської комісії «За демократію через право» (Венеційської комісії) з 2020 року. Короткий зміст і ключові рекомендації — українською.",
+  freq: {text: "щодня вранці (нові документи з'являються переважно після пленарних сесій — у березні, червні, жовтні й грудні)", next: () => nextWeekly([0, 1, 2, 3, 4, 5, 6], 6, 20)},
+  foot: `Джерело — документи Венеційської комісії Ради Європи (venice.coe.int, search.coe.int).
+    Короткий зміст і переклад підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з текстом документа за посиланням.`,
+  async load() {
+    const d = await getJSON(DANI + "vc.json");
+    return {records: d.vysnovky || [], updated: (d.meta || {}).updated, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.date,
+  text: r => [r.title_uk, r.title_en, r.summary_uk, arr(r.recommendations_uk).join(" "), r.ref, r.sprava, r.kraina, r.kind_uk, r.requested_by_uk, arr(r.keywords_uk).join(" ")].join(" "),
+  filters: [
+    {k: "kr", label: "Країна", get: r => [r.kraina || "Загальні документи (без країни)"], all: "Усі країни", order: "freq"},
+    {k: "kat", label: "Категорія", get: r => arr(r.kategorii), all: "Усі категорії", order: "freq"},
+    {k: "vyd", label: "Вид документа", get: r => [r.kind_uk], all: "Будь-який вид", order: "freq"},
+    {k: "ser", label: "Серія", get: r => [r.seriia], all: "Обидві серії (CDL-AD і CDL-PI)", order: "key",
+      name: v => ({"CDL-AD": "CDL-AD — ухвалені Комісією висновки й доповіді",
+                   "CDL-PI": "CDL-PI — публічна інформація: невідкладні висновки до схвалення пленарною сесією, збірники тощо"})[v] || v},
+  ],
+  toggles: [
+    {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
+    {k: "ua", label: "Лише щодо України", test: r => r.kraina_kod === "UKR"},
+  ],
+  sorts: [{k: "date", label: "Спершу новіші документи", key: r => (r.date || "") + r.id}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  charts: [{label: "Документи за роками", filter: "rik", type: "col"}, {label: "Найбільше документів — країни", filter: "kr", type: "bar", top: 8}],
+  card(r, ps, T) {
+    const docs = arr(r.movy).map(m => `<div>${linkA(m.pdf, "Текст документа (" + esc(m.nazva) + ")")}</div>`).join("");
+    return {
+      date: fmt(r.date), title: hlp(r.title_uk || r.title_en, ps),
+      badges: (r.kraina ? `<span class="b">${esc(r.kraina)}</span>` : "") + `<span class="b">${esc(r.kind_uk || "")}</span>`
+        + (r.status ? `<span class="b ${ST_VC(r.status)}">${esc(r.status)}</span>` : "") + `<span class="b g">${esc(r.ref)}</span>`
+        + (r.sprava ? `<span class="b g">справа ${esc(r.sprava)}</span>` : "")
+        + (r.added_run && r.added_run === T.meta.last_run ? '<span class="b new">нове</span>' : ""),
+      lead: r.summary_uk,
+      body: `<h4>Короткий зміст</h4><p>${hlp(r.summary_uk, ps)}</p>`
+        + (arr(r.recommendations_uk).length ? `<h4>Ключові рекомендації</h4><ul>${r.recommendations_uk.map(x => `<li>${hlp(x, ps)}</li>`).join("")}</ul>` : "")
+        + (arr(r.kategorii).length ? `<h4>Категорія</h4><p>${esc(r.kategorii.join(" · "))}</p>` : "")
+        + (arr(r.keywords_uk).length ? `<h4>Ключові слова</h4><p>${hlp(r.keywords_uk.join(" · "), ps)}</p>` : "")
+        + `<h4>Документ</h4><div class="docs"><div>${esc(r.ref)}${r.sprava ? ", справа № " + esc(r.sprava) : ""}${r.date ? ", " + fmt(r.date) : ""}</div>`
+        + (r.plenary_uk ? `<div>${esc(r.plenary_uk)}</div>` : "") + (r.adoption_uk ? `<div class="note">${esc(r.adoption_uk)}</div>` : "")
+        + (r.requested_by_uk ? `<div>Звернувся: ${esc(r.requested_by_uk)}</div>` : "")
+        + (r.title_en ? `<div class="note">${hlp(r.title_en, ps)}</div>` : "")
+        + (r.url_spravy ? `<div>${linkA(r.url_spravy, "Сторінка справи на сайті Венеційської комісії")}</div>` : "") + docs
+        + (arr(r.pov_yazani).length ? `<div>Пов'язані документи: ${esc(r.pov_yazani.join(", "))}</div>` : "")
+        + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+    };
+  },
+  cite: r => `Венеційська комісія, ${r.kind_uk || "документ"} ${r.ref}${r.sprava ? " (справа № " + r.sprava + ")" : ""}${r.date ? " від " + fmt(r.date) : ""} — ${r.title_uk || r.title_en}.${r.doc_url ? " " + r.doc_url : ""}`
+};
+
+/* ---------- Зарубіжна дисциплінарна практика щодо суддів ---------- */
+const SAN_D = {
+  "звільнення з посади": "bad", "пропозиція звільнити": "bad", "примусова відставка": "bad",
+  "відставка або угода не обіймати посаду": "bad", "кримінальне покарання": "bad",
+  "зупинення повноважень": "mid", "тимчасове відсторонення": "mid", "пониження / обмеження": "mid",
+  "штраф / зменшення винагороди": "mid", "осуд (censure)": "oth", "догана": "oth",
+  "попередження / зауваження": "oth", "інше стягнення": "oth", "порушення встановлено, стягнення не визначено": "g",
+  "стягнення не визначено": "g", "без стягнення": "good", "закриття справи": "good"};
+const TAB_D = {
+  key: "d", hash: "dystsyplinarna", noun: nRish,
+  label: "Зарубіжна дисциплінарна практика щодо суддів",
+  h1: "Дисциплінарна практика щодо суддів: зарубіжні органи і суди",
+  sub: "Рішення дисциплінарних органів і судів щодо суддів — США (штати й федеральні суди), Литва, Чехія, Словаччина, Латвія, Фінляндія, Онтаріо — з 2024 року. Короткий зміст — українською.",
+  freq: {text: "щомісяця, 1-го числа", next: () => nextMonthly(1, 15, 0)},
+  foot: `Джерела — офіційні сайти дисциплінарних органів і судів, Judicial Conduct Reporter.
+    Рішення латвійських органів подано без імен суддів. Короткий зміст підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з оригіналом за посиланням.`,
+  async load() {
+    const d = await getJSON(DANI + "d.json");
+    return {records: d.rishennia || [], updated: (d.meta || {}).updated, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.date,
+  text: r => [r.title_uk, r.misconduct_uk, arr(r.kategorii).join(" "), r.summary_uk, r.sanction_uk, r.number, r.judge, r.judge_position_uk,
+    r.jurisdiction, r.body, arr(r.keywords_uk).join(" ")].join(" "),
+  filters: [
+    {k: "yur", label: "Юрисдикція", get: r => [r.jurisdiction || r.country], all: "Усі юрисдикції"},
+    {k: "por", label: "Вид порушення", get: r => arr(r.kategorii), all: "Будь-яке порушення", order: "freq", last: ["обставини не розкрито"]},
+    {k: "st", label: "Стягнення", get: r => [r.sanction], all: "Будь-яке стягнення", order: "freq"},
+  ],
+  toggles: [
+    {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
+    {k: "ssha", label: "Лише США", test: r => r.country === "США"},
+    {k: "ievr", label: "Лише Європа і Канада", test: r => r.country !== "США"},
+  ],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Стягнення", filter: "st", type: "bar", top: 8}],
+  card(r, ps, T) {
+    return {
+      date: fmt(r.date) + (r.date_approx ? "*" : ""), title: hlp(r.title_uk, ps),
+      badges: `<span class="b">${esc(r.jurisdiction || r.country)}</span><span class="b ${SAN_D[r.sanction] || "oth"}">${esc(r.sanction)}</span><span class="b g">${esc(r.number)}</span>`
+        + (r.added_run && r.added_run === T.meta.last_run ? '<span class="b new">нове</span>' : ""),
+      lead: r.summary_uk,
+      body: (r.judge || r.judge_position_uk ? `<h4>Суддя</h4><p>${r.judge ? hlp(r.judge, ps) + (r.judge_position_uk ? ", " : "") : ""}${hlp(r.judge_position_uk || "", ps)}</p>` : "")
+        + (arr(r.kategorii).length ? `<h4>Вид порушення</h4><p>${r.kategorii.map((k, i) => i ? esc(k) : `<b>${esc(k)}</b>`).join(" · ")}</p>` : "")
+        + (r.misconduct_uk ? `<h4>Порушення</h4><p>${hlp(r.misconduct_uk, ps)}</p>` : "")
+        + `<h4>Стягнення</h4><div class="op">${hlp(r.sanction_uk || r.sanction, ps)}</div>`
+        + `<h4>Короткий зміст</h4><p>${hlp(r.summary_uk, ps)}</p>`
+        + (arr(r.keywords_uk).length ? `<h4>Ключові слова</h4><p>${hlp(r.keywords_uk.join(" · "), ps)}</p>` : "")
+        + `<h4>Рішення</h4><div class="docs"><div>${esc(r.body)}${r.kind_uk ? ` — ${esc(r.kind_uk)}` : ""}, ${esc(r.number)}, ${fmt(r.date)}${r.date_approx ? " (дата приблизна)" : ""}</div>`
+        + (r.doc_url ? `<div>${linkA(r.doc_url, `Текст рішення (оригінал${r.lang_name ? ", " + esc(r.lang_name) : ""})`)}</div>` : "")
+        + (r.url && r.url !== r.doc_url ? `<div>${linkA(r.url, "Сторінка джерела")}</div>` : "")
+        + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+    };
+  },
+  cite: r => `${(r.body || "").split(" — ").pop()}${r.jurisdiction ? " (" + r.jurisdiction + ")" : ""}, ${r.number}, ${fmt(r.date)}${r.judge ? ", суддя " + r.judge : ""} — ${r.title_uk}.${r.doc_url || r.url ? " " + (r.doc_url || r.url) : ""}`
+};
+
+/* ---------- Практика Верховного Суду ---------- */
+const R_VS = {1: "Зразкова справа", 2: "Велика Палата", 3: "Об'єднана палата", 4: "Палата", 5: "Колегія суддів", 6: "Нові постанови ВП ВС"};
+const fdv = d => d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : "";
+const edr = id => id ? ` · ${linkA("https://reyestr.court.gov.ua/Review/" + id, "ЄДРСР")}` : "";
+const lpdA = id => id ? ` · ${linkA("https://lpd.court.gov.ua/legal-position/" + id, "позиція #" + esc(id))}` : "";
+const TAB_VS = {
+  key: "vs", hash: "vs", noun: nPoz,
+  label: "Практика Верховного Суду", small: "зразкові справи, палати, об'єднані палати, ВП ВС",
+  h1: "Практика Верховного Суду: зразкові справи, Велика Палата, об'єднані палати, палати",
+  sub: "Правові позиції Верховного Суду з Бази правових позицій (lpd.court.gov.ua) і нові постанови Великої Палати з коротким змістом (розділ «Нові постанови ВП ВС» — ще до появи позицій у Базі). Позиції колегій суддів — за кнопкою «+ Колегії суддів».",
+  freq: {text: "позиції lpd — щотижня, у вівторок уранці; нові постанови ВП ВС — у вівторок, четвер і суботу", next: () => nextWeekly([2, 4, 6], 7, 30)},
+  foot: `Джерела: правові позиції — База правових позицій Верховного Суду (lpd.court.gov.ua); розділ «Нові постанови ВП ВС» — постанови Великої Палати в Єдиному державному реєстрі судових рішень (reyestr.court.gov.ua), короткий зміст підготовлено автоматизовано.
+    Класифікацію зразкових справ, ВП, ОП і палат перевірено вручну (позначка «перевірено»). Позиції колегій суддів розмічено автоматично («авто · висока / середня / низька» — надійність розмітки), резюме для них немає.
+    Резюме — для позицій понад 200 слів; для коротших показано текст позиції. Неофіційна копія; чинний текст — на lpd.court.gov.ua і в ЄДРСР.`,
+  async load() {
+    const j = await getJSON(DANI + "vs.json");
+    this.M = j.meta; this.HN = {};
+    for (const [g, l] of Object.entries(j.meta.taksonomiia)) for (const [c, n] of l) this.HN[c] = n;
+    this.HG = {}; for (const [g, l] of Object.entries(j.meta.taksonomiia)) for (const [c] of l) this.HG[c] = g;
+    const o = (j.meta.onovleno || "").split(".");
+    let dg = [];
+    try { dg = ((await getJSON("/vpvs/dajdzhest.json")).p) || []; } catch (e) { dg = []; }
+    return {records: j.p.concat(dg), updated: o.length === 3 ? `${o[2]}-${o[1]}-${o[0]}` : "", meta: j.meta};
+  },
+  extra: {label: T => `+ Колегії суддів (${num(T.meta.kolehii || 0)}, авто)`, loading: "Колегії: завантаження…", chip: ["riv", "5"], load: () => getJSON(DANI + "vk/index.json").then(ix => Promise.all(ix.roky.map(y => getJSON(DANI + "vk/" + y + ".json")))).then(parts => parts.flatMap(j => j.p))},
+  id: r => String(r.i), date: r => r.d,
+  text: r => r.n + " " + r.x + " " + (r.z || ""),
+  filters: [
+    {k: "riv", label: "Рівень", type: "chips", get: r => [String(r.r)], name: v => R_VS[v], def: ["1", "2", "3", "4", "6"], order: "key"},
+    {k: "sud", label: "Суд", get: r => [r.s], all: "Усі суди"},
+    {k: "yur", label: "Юрисдикція", get: r => [r.y], all: "Усі юрисдикції"},
+    {k: "typ", label: "Тип питання", get: r => r.t ? [r.t] : [], name: v => (TAB_VS.M.typy || {})[v] || v, all: "Усі типи питань", order: "freq"},
+    {k: "hal", label: "Галузь", get: r => r.h, name: v => (TAB_VS.HN[v] || v), group: v => TAB_VS.HG[v], all: "Усі галузі", order: "freq"},
+    {k: "ch", label: "Чинність", get: r => [r.c], all: "Будь-яка чинність"},
+  ],
+  toggles: [{k: "perev", label: "Лише перевірені вручну", test: r => !!r.v}],
+  sorts: [{k: "date", label: "Від нових до старих", key: r => (r.d || "0000") + String(r.i).padStart(8, "0")}],
+  charts: [{label: "Позиції за роками рішень", filter: "rik", type: "col"}, {label: "Найбільше позицій — галузі", filter: "hal", type: "bar", top: 8}],
+  card(x, ps) {
+    const HN = this.HN, M = this.M;
+    if (x.dg) {
+      const q = (x.ds || [])[0] || [];
+      return {
+        date: fdv(x.d) || "—", title: hlp(x.n, ps),
+        badges: `<span class="b v2">Нова постанова ВП ВС</span><span class="b">${esc(x.y)}</span>`
+          + (x.c === "містить відступ" ? '<span class="b warn">відступ від висновку</span>' : "")
+          + (x.vr && x.vr !== "повна постанова" ? `<span class="b g">${esc(x.vr)}</span>` : "") + `<span class="b g">№ ${esc(x.ms)}</span>`,
+        lead: x.x,
+        body: (x.rz ? `<h4>Результат</h4><p>${esc(x.rz)}</p>` : "") + `<h4>Короткий зміст</h4><p>${hlp(x.x, ps).replace(/\n/g, "</p><p>")}</p>`
+          + `<h4>Рішення</h4><div class="docs"><div class="main">Велика Палата ВС, постанова від ${esc(fdv(q[1]))} · справа № ${esc(q[0] || "")}${q[2] ? " · провадження № " + esc(q[2]) : ""}${edr(q[4])}</div>`
+          + (x.op ? `<div class="note">Оприлюднено в ЄДРСР ${esc(fdv(x.op))}. Короткий зміст підготовлено автоматизовано; правову позицію в Базі lpd Верховний Суд оприлюднює пізніше.</div>` : "") + "</div>"
+      };
+    }
+    const hs = x.h.map(h => `<span class="b g" title="${esc(HN[h] || h)}">${esc((HN[h] || h).replace(/ \(.*\)$/, ""))}</span>`).join("");
+    const vline = (v, tail) => `<div>${v[2] ? esc(v[2] === "палата" ? "палата" : v[2]) + (v[3] && v[3] !== "Велика Палата" && v[2] !== "ВП" ? " " + esc(v[3]) : "") + " · " : ""}${esc(fdv(v[1])) || "дата не встановлена"} · справа № ${esc(v[0])}${edr(v[4])}${lpdA(v[6])}${v[5] === "ймовірно" ? ` <span class="note">(${tail})</span>` : ""}</div>`;
+    const vu = (x.vu || []).map(v => vline(v, "ймовірно: справу згадано в постанові з відступом")).join("");
+    const vv = (x.vv || []).map(v => vline(v, "ймовірно: за повним текстом постанови")).join("");
+    const main = d => d[0] === x.ms && d[1] === x.d;
+    const docs = [...x.ds].sort((a, b) => main(b) - main(a)).map(d => `<div${main(d) ? ' class="main"' : ""}>${esc(fdv(d[1]))} · справа № ${esc(d[0])}${d[2] ? " · провадження № " + esc(d[2]) : ""}${d[3] ? " · " + esc(d[3]) : ""}${edr(d[4])}${d[5] === 1 ? ' <span class="note">— постанова, якою відступлено від позиції</span>' : d[5] === 2 ? ' <span class="note">— постанова, від висновку якої відступлено</span>' : ""}</div>`).join("");
+    const dr = x.dr && x.dr.length ? `<div class="note">${x.dr[0] === "ймовірно" ? "Ймовірно: " : ""}рішення в Базі lpd не зазначено; встановлено за оглядом ВС і звірено з ЄДРСР. ${esc(x.dr[1])}</div>` : "";
+    return {
+      date: fdv(x.d) || "—", title: hlp(x.n, ps),
+      badges: `<span class="b v${x.r}">${R_VS[x.r]}</span><span class="b">${esc(x.s !== R_VS[x.r] ? x.s : x.y)}</span><span class="b">${esc((M.typy || {})[x.t] || x.t)}${x.pt ? ": " + esc(x.pt) : ""}</span>${hs}`
+        + (x.c === "від неї відступлено" ? `<span class="b bad">від неї відступлено${x.vu && x.vu[0] ? " · " + esc(fdv(x.vu[0][1])) + " № " + esc(x.vu[0][0]) : ""}</span>` : x.c === "містить відступ" ? '<span class="b warn">містить відступ</span>' : "")
+        + (x.v ? '<span class="b g">перевірено</span>' : "") + (x.r === 5 && !x.v ? `<span class="b g" title="Автоматична розмітка: надійність ${esc(x.nd)}">авто · ${esc(x.nd)}</span>` : ""),
+      lead: x.z || x.x,
+      body: (x.z ? `<h4>Резюме</h4><p>${hlp(x.z, ps)}</p><h4>Повний текст позиції</h4><p>${hlp(x.x, ps)}</p>` : `<h4>Позиція</h4><p>${hlp(x.x, ps)}</p>`)
+        + (x.c === "від неї відступлено" ? `<h4>Відступлено в постанові</h4><div class="docs">${vu || '<div class="note">Постанову не встановлено — див. lpd.court.gov.ua</div>'}</div>` : "")
+        + (x.c === "містить відступ" ? `<h4>Відступлено від висновків у постановах</h4><div class="docs">${vv || '<div class="note">Не встановлено — див. текст позиції і постанову в ЄДРСР</div>'}</div>` : "")
+        + `<h4>Рішення</h4><div class="docs">${docs || '<div class="note">Реквізити рішення в Базі правових позицій не зазначено — див. позицію на lpd.court.gov.ua</div>'}${dr}</div>`
+        + `<h4>Юрисдикція · рубрики lpd</h4><p class="note">${esc(x.y)} · ${esc((x.rb || []).join("; "))}</p>`
+        + `<div class="docs">${linkA("https://lpd.court.gov.ua/legal-position/" + x.i, `Позиція на lpd.court.gov.ua (#${esc(x.i)})`)}</div>`
+    };
+  },
+  cite(x) {
+    if (x.dg) { const q = (x.ds || [])[0] || []; return `Велика Палата Верховного Суду, постанова від ${fdv(q[1])} у справі № ${q[0]}${q[2] ? " (провадження № " + q[2] + ")" : ""} — ${x.n}. https://reyestr.court.gov.ua/Review/${q[4]}`; }
+    const d = (x.ds || []).find(d => d[0] === x.ms && d[1] === x.d) || (x.ds || [])[0];
+    const kind = x.r === 1 ? "рішення" : "постанова";
+    const who = x.r === 2 ? "Велика Палата Верховного Суду" : `Верховний Суд у складі ${x.r === 3 ? "об'єднаної палати" : x.r === 4 ? "палати" : "колегії суддів"} ${x.s}`;
+    return `Правова позиція: «${x.n}». ${d ? `${who}, ${kind} від ${fdv(d[1])} у справі № ${d[0]}${d[2] ? " (провадження № " + d[2] + ")" : ""}.` : "Реквізити рішення в Базі не зазначено."} https://lpd.court.gov.ua/legal-position/${x.i}`;
+  }
+};
+
+/* ---------- Українська дисциплінарна практика щодо суддів ---------- */
+const ORG_UA = {"1дп": "Перша Дисциплінарна палата", "2дп": "Друга Дисциплінарна палата", "3дп": "Третя Дисциплінарна палата", "ВРП": "Вища рада правосуддя", "ВП ВС": "Велика Палата ВС"};
+const ORG_SH = {"1дп": "1ДП", "2дп": "2ДП", "3дп": "3ДП", "ВРП": "ВРП", "ВП ВС": "ВП ВС"};
+const RZ_UA = v => /притягнуто/.test(v) ? "bad" : /скасовано/.test(v) ? "mid" : /відмовлено|закрито/.test(v) ? "good" : /без змін/.test(v) ? "oth" : "g";
+const uaLink = (T, id, label) => id ? `<a href="#ua?id=${encodeURIComponent(id)}">${esc(label || id.split(":").slice(1).join(" "))}</a>` : "";
+function uaPereh(r, by) {           // результат перегляду рішення вищою інстанцією
+  if (r.o === "ВРП") { const v = r.vp && by.get(r.vp); return v ? "ВП ВС: " + (v.dv || "переглянуто") : "не оскаржувалось до ВП ВС або не встановлено"; }
+  if (r.o === "ВП ВС") return "";
+  const v = (r.vrp || []).map(id => by.get(id)).filter(Boolean);
+  if (!v.length) return "не оскаржувалось до ВРП або не встановлено";
+  return "ВРП: " + v.map(x => x.v).join("; ");
+}
+const TAB_UA = {
+  key: "ua", hash: "ua", noun: nRish,
+  label: "Українська дисциплінарна практика щодо суддів", small: "ДП, ВРП, ВП ВС",
+  h1: "Українська дисциплінарна практика щодо суддів: Дисциплінарні палати, ВРП, Велика Палата ВС",
+  sub: "Рішення Дисциплінарних палат по суті, рішення Вищої ради правосуддя за скаргами на них і постанови Великої Палати Верховного Суду — з ланцюжками «Дисциплінарна палата → ВРП → ВП ВС». Суддів названо першою літерою прізвища.",
+  freq: {text: "постанови ВП ВС — у вівторок, четвер і суботу вранці; рішення ДП і ВРП — щовівторка з відкритих даних ВРП (надходять туди із затримкою 1–2 місяці)", next: () => nextWeekly([2, 4, 6], 7, 30)},
+  foot: `Джерела — лише загальнодоступні матеріали: сайт Вищої ради правосуддя (hcj.gov.ua), відкриті дані ВРП (data.gov.ua), ЄДРСР. Історію справи (ланцюжки ДП → ВРП → ВП ВС) встановлено автоматично за номерами рішень; короткий зміст підготовлено автоматизовано.`,
+  async load() {
+    const d = await getJSON("/ua/dani.json");
+    this.M = d.meta || {};
+    const kv = this.filters.find(f => f.k === "kv");
+    kv.list = Object.keys(this.M.kvalifikatsii || {}).map(k => k + " ч. 1 ст. 106");
+    return {records: d.rishennia || [], updated: (d.meta || {}).onovleno, meta: d.meta || {}};
+  },
+  id: r => r.id, date: r => r.d,
+  text: r => [r.t, r.n, r.pr, r.s, r.rez, (r.poz || []).join(" "), (r.stj || []).join(" "), (r.rz || []).join(" "), (r.kv || []).join(" "), (r.tm || []).map(t => (TAB_UA.M.temy || {})[t] || t).join(" ")].join(" "),
+  filters: [
+    {k: "org", label: "Орган", type: "chips", get: r => [r.o], name: v => ORG_SH[v] || v, def: [], order: "key"},
+    {k: "rez", label: "Результат", get: r => r.rs ? [r.rs] : [], all: "Будь-який результат", order: "list",
+      list: ["притягнуто до відповідальності", "відмовлено у притягненні", "рішення ДП залишено без змін", "рішення ДП змінено",
+        "рішення ДП скасовано частково", "рішення ДП скасовано", "рішення ВРП залишено без змін", "рішення ВРП скасовано частково",
+        "рішення ВРП скасовано", "ухвалу залишено без змін", "ухвалу скасовано", "інше"]},
+    {k: "stj", label: "Стягнення", get: r => (r.stj || []).map(stjBase), all: "Будь-яке стягнення", order: "list",
+      list: ["попередження", "догана", "сувора догана", "тимчасове відсторонення", "переведення до суду нижчого рівня", "звільнення"]},
+    {k: "kv", label: "Кваліфікація (ч. 1 ст. 106 Закону)", get: r => r.kv || [], name: kvName, all: "Будь-яка підстава", order: "list", list: []},
+    {k: "tema", label: "Тема", get: r => r.tm || [], name: v => (TAB_UA.M.temy || {})[v] || v, all: "Усі теми", order: "key"},
+    {k: "per", label: "Перегляд вищим органом", get: r => { const p = uaPereh(r, TAB_UA.byId); return p ? [p] : []; }, all: "Будь-який", order: "freq"},
+    {k: "sud", label: "Суд", get: r => r.s ? [r.s] : [], all: "Усі суди", order: "freq"},
+  ],
+  toggles: [{k: "lanc", label: "Лише оскаржені (ВРП, ВП ВС)", test: r => !!((Array.isArray(r.vrp) && r.vrp.length) || r.vp || (r.vpx || []).length)},
+    {k: "povt", label: "Із повторним розглядом після скасування ВП ВС", test: r => !!r.povt}],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => (r.d || "") + r.id}],
+  charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Застосовані стягнення", filter: "stj", type: "bar", top: 6},
+    {label: "Найчастіші теми", filter: "tema", type: "bar", top: 10}],
+  card(r, ps, T) {
+    const by = T.byId, M = T.M || {};
+    const chain = [];
+    if (r.dp) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, r.dp)}</div>`);
+    else if (r.dpn) chain.push(`<div>Рішення Дисциплінарної палати: № ${esc(r.dpn)} <span class="note">(у реєстрі не знайдено)</span></div>`);
+    (Array.isArray(r.vrp) ? r.vrp : []).forEach(id => { const v = by.get(id); chain.push(`<div>Рішення ВРП: ${uaLink(T, id)}${v ? " — " + esc(v.v) + ", " + fmt(v.d) : ""}</div>`); });
+    if (typeof r.vrp === "string") { const v = by.get(r.vrp); chain.push(`<div>Рішення ВРП, що переглядалось: ${uaLink(T, r.vrp)}${v ? ", " + fmt(v.d) : ""}</div>`); if (v && v.dp) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, v.dp)}</div>`); }
+    if (r.vp) { const v = by.get(r.vp); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, r.vp, v ? v.n + ", " + fmt(v.d) : "")}${v && v.dv ? " — рішення ВРП " + esc(v.dv) : ""}</div>`); }
+    if (r.dpx) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, r.dpx)}</div>`);
+    (r.vpx || []).forEach(id => { const v = by.get(id); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, id, v ? v.n + ", " + fmt(v.d) : "")}</div>`); });
+    const docs = [r.hcj && linkA(r.hcj, "Сторінка рішення на hcj.gov.ua"), r.hcjf && linkA(r.hcjf, "Текст рішення (hcj.gov.ua)"),
+      r.edrsr && linkA(r.edrsr, "Текст постанови в ЄДРСР"), !r.hcjf && r.dr && linkA(r.dr, "Текст рішення (Google Диск)"),
+      ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (Google Диск)`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
+    return {
+      date: fmt(r.d), title: hlp(r.t, ps),
+      badges: `<span class="b">${esc(ORG_SH[r.o] || r.o)}</span>` + (r.rs ? `<span class="b ${RZ_UA(r.rs)}">${esc(r.rs)}</span>` : "")
+        + (r.stj || []).map(v => `<span class="b">${esc(v)}</span>`).join("")
+        + (r.kv || []).map(v => `<span class="b g">${esc(v.replace(" ч. 1 ст. 106", ""))}</span>`).join("") + `<span class="b g">№ ${esc(r.n)}</span>`,
+      lead: r.rez || "",
+      body: `<h4>Рішення</h4><div class="docs"><div>${esc(ORG_UA[r.o] || r.o)}, ${r.o === "ВП ВС" ? "постанова" : "рішення"} від ${fmt(r.d)} № ${esc(r.n)}${r.pr ? " (провадження № " + esc(r.pr) + ")" : ""}</div>${r.s ? `<div>Суд: ${esc(r.s)}</div>` : ""}</div>`
+        + (r.rs || (r.rz || []).length ? `<h4>Результат</h4><p>${esc(uaRez(r))}</p>` : "")
+        + (r.rez ? `<h4>Короткий зміст</h4><p>${hlp(r.rez, ps)}</p>` : "")
+        + ((r.stj || []).length ? `<h4>Стягнення</h4><p>${esc(r.stj.join("; "))}</p>` : "")
+        + ((r.poz || []).length ? `<h4>Ключові позиції</h4><ul>${r.poz.map(p => `<li>${hlp(p, ps)}</li>`).join("")}</ul>` : "")
+        + ((r.kv || []).length ? `<h4>Кваліфікація (ч. 1 ст. 106 Закону «Про судоустрій і статус суддів»)</h4><ul>${r.kv.map(v => `<li>${esc(kvName(v))}</li>`).join("")}</ul>` : "")
+        + ((r.tm || []).length ? `<h4>Теми</h4><p>${esc(r.tm.map(t => (M.temy || {})[t] || t).join(" · "))}</p>` : "")
+        + ((r.lan || []).length > 1 ? `<h4>Історія справи${r.povt ? " (повторний розгляд після скасування ВП ВС)" : ""}</h4><ol class="docs ist">${r.lan.map(id => {
+            const v = by.get(id); if (!v) return "";
+            const nm = `${ORG_SH[v.o] || v.o}, ${fmt(v.d)} № ${v.n}`;
+            return `<li>${id === r.id ? `<b>${esc(nm)}</b> (це рішення)` : uaLink(T, id, nm)}${v.rs ? " — " + esc(v.rs) : ""}${(v.stj || []).length ? "; " + esc(v.stj.join(", ")) : ""}</li>`;
+          }).join("")}</ol><div class="note">Встановлено автоматично за номерами рішень у назвах і текстах.</div>`
+          : chain.length ? `<h4>Ланцюжок перегляду</h4><div class="docs">${chain.join("")}<div class="note">Встановлено автоматично за номером рішення в назві чи тексті.</div></div>` : "")
+        + (docs ? `<h4>Документи</h4><div class="docs">${docs}</div>` : "")
+    };
+  },
+  cite: r => `${ORG_UA[r.o] || r.o}, ${r.o === "ВП ВС" ? "постанова" : "рішення"} від ${fmt(r.d)} № ${r.n}${r.pr ? " (провадження № " + r.pr + ")" : ""} — ${r.t}${r.hcj || r.edrsr ? " " + (r.hcj || r.edrsr) : ""}`
+};
+
+function kvName(v) {
+  const k = String(v || "").replace(" ч. 1 ст. 106", ""), t = ((TAB_UA.M || {}).kvalifikatsii || {})[k];
+  return t ? `${k} — ${t}` : k;
+}
+
+function uaRez(r) {
+  const extra = (r.rz || []).filter(x => !(r.rs || "").includes(x) && !/^(притягнуто|відмовлено у притягненні|залишено без змін|скасовано|змінено|рішення залишено без змін|рішення скасовано)$/.test(x));
+  return [r.rs, ...extra].filter(Boolean).join("; ");
+}
+
+function stjBase(v) {
+  v = String(v || "");
+  if (v.startsWith("тимчасове відсторонення")) return "тимчасове відсторонення";
+  if (v.includes("переведення")) return "переведення до суду нижчого рівня";
+  if (v.includes("звільнення")) return "звільнення";
+  return v;
+}
+
+const TABS = [TAB_K, TAB_VC, TAB_D, TAB_VS, TAB_UA];
+
+/* ================= Вкладка ================= */
+const PAGE = 50;
+const YEAR = {k: "rik", label: "Рік", get: null, all: "Будь-який рік", order: "desc"};
+
+function initTab(T) {
+  T.all = []; T.view = []; T.shown = 0; T.meta = {}; T.loaded = null; T.extraOn = false;
+  T.filters = (T.filters || []).slice();
+  if (!T.soon) { const y = {...YEAR, get: r => { const d = T.date(r); return d ? [d.slice(0, 4)] : []; }}, ci = T.filters.findIndex(f => f.type === "chips");
+    ci >= 0 ? T.filters.splice(ci + 1, 0, y) : T.filters.push(y); }
+  T.st = blankState(T);
+  const el = T.el = document.createElement("section");
+  el.className = "panel"; el.id = "panel-" + T.key; el.setAttribute("role", "tabpanel"); el.hidden = true;
+  if (T.soon) { el.innerHTML = `<div class="soon">${T.soonHtml}</div>`; return el; }
+  el.innerHTML = `
+  <div class="layout">
+    <aside class="side" aria-label="Фільтри">
+      <div class="side-h"><b>Фільтри</b><button class="lnk reset" type="button">Скинути все</button><button class="lnk close" type="button" aria-label="Закрити">✕</button></div>
+      <div class="fl"></div>
+      <div class="tg"></div>
+    </aside>
+    <div class="main">
+      <div class="bar">
+        <input class="q" type="search" placeholder="Пошук: усі слова мають бути; * — будь-яке закінчення (позовн* давн*)" aria-label="Пошук у розділі">
+        <select class="sort" aria-label="Порядок"></select>
+        <button class="btn fbtn" type="button">Фільтри</button>
+      </div>
+      <div class="act"><span class="count" aria-live="polite">Завантаження…</span><span class="chipsel"></span>
+        <button class="lnk ovt" type="button" aria-expanded="false">Огляд у діаграмах</button></div>
+      <div class="ov" hidden></div>
+      <div class="list"></div>
+      <button class="more btn" type="button" hidden>Показати ще</button>
+    </div>
+  </div>`;
+  T.sorts.forEach(s => $(".sort", el).insertAdjacentHTML("beforeend", `<option value="${s.k}">${esc(s.label)}</option>`));
+  if (T.sorts.length < 2) $(".sort", el).hidden = true;
+  // фільтри
+  for (const f of T.filters) {
+    if (f.type === "chips") $(".fl", el).insertAdjacentHTML("beforeend", `<div class="f"><label>${esc(f.label)}</label><div class="chips" data-f="${f.k}"></div></div>`);
+    else $(".fl", el).insertAdjacentHTML("beforeend", `<div class="f"><label for="f-${T.key}-${f.k}">${esc(f.label)}</label><select id="f-${T.key}-${f.k}" data-f="${f.k}"></select></div>`);
+  }
+  $(".tg", el).innerHTML = (T.toggles || []).map(t => `<button type="button" class="chip" data-t="${t.k}" aria-pressed="false">${esc(t.label)}</button>`).join("")
+    + (T.extra ? `<button type="button" class="chip extra" data-x="1"></button>` : "");
+  // події
+  const q = $(".q", el);
+  q.addEventListener("input", debounce(() => { T.st.q = q.value; T.st.id = null; apply(T); }, 220));
+  $(".sort", el).addEventListener("change", e => { T.st.sort = e.target.value; apply(T); });
+  $$("select[data-f]", el).forEach(s => s.addEventListener("change", () => { T.st.f[s.dataset.f] = s.value; T.st.id = null; apply(T); }));
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || !el.contains(b)) return;
+    if (b.dataset.t) { T.st.t.has(b.dataset.t) ? T.st.t.delete(b.dataset.t) : T.st.t.add(b.dataset.t); T.st.id = null; apply(T); }
+    else if (b.dataset.cv !== undefined) { const f = b.closest("[data-f]").dataset.f, s = new Set(T.st.f[f]); s.has(b.dataset.cv) ? s.delete(b.dataset.cv) : s.add(b.dataset.cv); T.st.f[f] = [...s]; T.st.id = null; apply(T); }
+    else if (b.dataset.x) loadExtra(T, b);
+    else if (b.classList.contains("reset")) { T.st = blankState(T); q.value = ""; apply(T); }
+    else if (b.dataset.rm) { removeChip(T, b.dataset.rm); if (b.dataset.rm === "q") q.value = ""; apply(T); }
+    else if (b.classList.contains("more")) more(T);
+    else if (b.classList.contains("fbtn")) { el.classList.add("side-open"); $(".side .close", el).focus(); }
+    else if (b.classList.contains("close")) el.classList.remove("side-open");
+    else if (b.classList.contains("ovt")) { const ov = $(".ov", el); ov.hidden = !ov.hidden; b.setAttribute("aria-expanded", String(!ov.hidden)); LS("cl:ov", ov.hidden ? "0" : "1"); if (!ov.hidden) charts(T); }
+    else if (b.dataset.cf) { T.st.f[b.dataset.cf] = b.dataset.cvv; T.st.id = null; apply(T); }
+    else if (b.dataset.cite !== undefined) { const r = T.byId.get(b.dataset.cite); if (r) copyText(T.cite(r), b); }
+    else if (b.dataset.perm !== undefined) copyText(recUrl(T, b.dataset.perm), b);
+  });
+  if (LS("cl:ov") === "1") { $(".ov", el).hidden = false; $(".ovt", el).setAttribute("aria-expanded", "true"); }
+  return el;
+}
+const chipDef = (T, f) => [...(f.def || []), ...(T.extraOn && T.extra.chip && f.k === T.extra.chip[0] ? [T.extra.chip[1]] : [])];
+function blankState(T) {
+  const f = {}; (T.filters || []).forEach(x => f[x.k] = x.type === "chips" ? chipDef(T, x) : "");
+  return {q: "", f, t: new Set(), sort: (T.sorts || [{}])[0].k, id: null};
+}
+function removeChip(T, key) {
+  if (key === "q") T.st.q = ""; else if (key === "id") T.st.id = null;
+  else if (key.startsWith("t:")) T.st.t.delete(key.slice(2));
+  else if (key.startsWith("f:")) { const f = T.filters.find(x => x.k === key.slice(2)); T.st.f[f.k] = f.type === "chips" ? chipDef(T, f) : ""; }
+}
+
+function prep(T, recs) {
+  for (const r of recs) T.byId.set(T.id(r), r);      // спершу всі ідентифікатори: фільтри можуть посилатися на інші записи
+  for (const r of recs) {
+    r._f = {}; for (const f of T.filters) r._f[f.k] = (f.get(r) || []).filter(v => v !== undefined && v !== null && v !== "").map(String);
+    r._t = T.text(r) || "";
+    T.byId.set(T.id(r), r);
+  }
+}
+function load(T) {
+  if (T.soon) return Promise.resolve();
+  if (T.loaded) return T.loaded;
+  T.byId = new Map();
+  T.loaded = T.load().then(({records, updated, meta}) => {
+    T.meta = meta || {}; T.updated = updated || ""; T.all = records; prep(T, T.all);
+    tabCount(T);
+    if (T.extra) { const b = $("[data-x]", T.el); b.textContent = T.extra.label(T); }
+    if (T.st.id && !T.byId.has(T.st.id) && T.extra) return loadExtra(T, $("[data-x]", T.el)).then(() => apply(T));
+    apply(T);
+  }).catch(e => { $(".count", T.el).textContent = "Не вдалося завантажити дані (" + e.message + "). Оновіть сторінку пізніше."; T.loaded = null; });
+  return T.loaded;
+}
+function loadExtra(T, b) {
+  if (T.extraOn || T.extraLoading) return T.extraLoading || Promise.resolve();
+  b.textContent = T.extra.loading; b.disabled = true;
+  return T.extraLoading = T.extra.load().then(recs => {
+    prep(T, recs); T.all = T.all.concat(recs); T.extraOn = true;
+    if (T.extra.chip) T.st.f[T.extra.chip[0]] = [...new Set([...T.st.f[T.extra.chip[0]], T.extra.chip[1]])];
+    b.remove(); tabCount(T); apply(T);
+  }).catch(e => { b.textContent = "Колегії: не вдалося завантажити"; b.disabled = false; T.extraLoading = null; });
+}
+function tabCount(T) {
+  const n = $("#n-" + T.key);
+  if (n) n.textContent = T.noun(T.all.length) + (T.updated ? " · оновл. " + fmt(T.updated).slice(0, 5) : "");
+  if (T === CUR) head();
+}
+
+/* ---------- відбір і фасети ---------- */
+function apply(T, keepScroll) {
+  if (!T.all.length) return;
+  const st = T.st, ps = pats(st.q), tog = (T.toggles || []).filter(t => st.t.has(t.k));
+  const qok = T.all.map(r => !ps.length || ps.every(p => p.test(r._t)));
+  const okF = (r, f) => { const s = st.f[f.k], v = r._f[f.k];
+    if (f.type === "chips") return !s.length || v.some(x => s.includes(x)); return !s || v.includes(s); };
+  const base = (r, i, skip) => st.id ? T.id(r) === st.id : qok[i] && tog.every(t => t.test(r, T)) && T.filters.every(f => f === skip || okF(r, f));
+  T.view = T.all.filter((r, i) => base(r, i, null));
+  const s = T.sorts.find(x => x.k === st.sort) || T.sorts[0];
+  T.view.sort((a, b) => String(s.key(b) || "").localeCompare(String(s.key(a) || "")));
+  // фасети: кількість за кожним значенням серед записів, що проходять усі інші умови
+  for (const f of T.filters) {
+    const cnt = new Map();
+    T.all.forEach((r, i) => { if (base(r, i, f)) for (const v of r._f[f.k]) cnt.set(v, (cnt.get(v) || 0) + 1); });
+    const allVals = new Set(); T.all.forEach(r => r._f[f.k].forEach(v => allVals.add(v)));
+    let vals = [...allVals];
+    const nm = v => f.name ? f.name(v, f.byName ? T.all.find(r => r._f[f.k][0] === v) : null) : v;
+    const last = v => (f.last || []).includes(v) ? 1 : 0;
+    if (f.order === "freq") vals.sort((a, b) => last(a) - last(b) || (cnt.get(b) || 0) - (cnt.get(a) || 0) || nm(a).localeCompare(nm(b), "uk"));
+    else if (f.order === "desc") vals.sort((a, b) => b.localeCompare(a));
+    else if (f.order === "key") vals.sort();
+    else if (f.order === "list") { const ix = v => { const i = (f.list || []).indexOf(v); return i < 0 ? 99 : i; }; vals.sort((a, b) => ix(a) - ix(b)); }
+    else vals.sort((a, b) => nm(a).localeCompare(nm(b), "uk"));
+    f._names = f._names || {}; vals.forEach(v => f._names[v] = nm(v));
+    if (f.type === "chips") {
+      $(`.chips[data-f="${f.k}"]`, T.el).innerHTML = vals.map(v => `<button type="button" class="chip${st.f[f.k].includes(v) ? " on" : ""}" data-cv="${esc(v)}" aria-pressed="${st.f[f.k].includes(v)}">${esc(nm(v))} <span class="c">${num(cnt.get(v) || 0)}</span></button>`).join("");
+    } else {
+      const sel = $(`select[data-f="${f.k}"]`, T.el), cur = st.f[f.k];
+      let html = `<option value="">${esc(f.all)}</option>`, og = null;
+      for (const v of vals) {
+        const c = cnt.get(v) || 0; if (!c && v !== cur) continue;
+        const g = f.group ? f.group(v) : null;
+        if (g !== og) { if (og !== null) html += "</optgroup>"; if (g) html += `<optgroup label="${esc(g)}">`; og = g; }
+        html += `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(nm(v))} (${num(c)})</option>`;
+      }
+      if (og) html += "</optgroup>";
+      sel.innerHTML = html; sel.value = cur;
+      sel.closest(".f").classList.toggle("on", !!cur);
+    }
+  }
+  $$(".tg [data-t]", T.el).forEach(b => { const on = st.t.has(b.dataset.t); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  // обрані фільтри
+  const chips = [];
+  if (st.id) chips.push(["id", "Окремий запис"]);
+  if (st.q.trim()) chips.push(["q", `«${st.q.trim()}»`]);
+  for (const f of T.filters) {
+    if (f.type === "chips") { const d = chipDef(T, f).sort().join(), c = st.f[f.k].slice().sort().join(); if (c !== d) chips.push(["f:" + f.k, f.label + ": " + (st.f[f.k].map(v => f._names[v] || v).join(", ") || "жодного")]); }
+    else if (st.f[f.k]) chips.push(["f:" + f.k, f.label + ": " + (f._names[st.f[f.k]] || st.f[f.k])]);
+  }
+  for (const t of tog) chips.push(["t:" + t.k, t.label]);
+  $(".chipsel", T.el).innerHTML = chips.map(([k, l]) => `<button type="button" class="sel" data-rm="${esc(k)}" title="Прибрати">${esc(l)} <span aria-hidden="true">×</span></button>`).join("")
+    + (chips.length > 1 ? `<button type="button" class="lnk reset">Скинути все</button>` : "");
+  const nf = chips.filter(c => c[0] !== "q").length;
+  $(".fbtn", T.el).textContent = nf ? `Фільтри (${nf})` : "Фільтри";
+  $(".count", T.el).textContent = T.view.length === T.all.length ? `Показано всі ${T.noun(T.all.length)}` : `Знайдено ${T.noun(T.view.length)} з ${num(T.all.length)}`;
+  $(".list", T.el).innerHTML = ""; T.shown = 0; more(T);
+  if (!$(".ov", T.el).hidden) charts(T);
+  if (T === CUR) writeHash(T);
+  if (st.id) { const d = $(".list details", T.el); if (d) d.open = true; }
+}
+function more(T) {
+  const ps = pats(T.st.q), part = T.view.slice(T.shown, T.shown + PAGE);
+  $(".list", T.el).insertAdjacentHTML("beforeend", part.map(r => cardHtml(T, r, ps)).join(""));
+  T.shown += part.length; $(".more", T.el).hidden = T.shown >= T.view.length;
+  if (!T.view.length) $(".list", T.el).innerHTML = `<p class="empty">Нічого не знайдено. Спробуйте прибрати частину фільтрів або змінити слова пошуку.</p>`;
+}
+function cardHtml(T, r, ps) {
+  const c = T.card(r, ps, T), id = esc(T.id(r));
+  const lead = (c.lead || "").replace(/\s+/g, " ").slice(0, 400);
+  return `<details><summary><span class="date">${c.date}</span><span class="title">${c.title}</span>
+    <span class="meta">${c.badges}</span>${lead ? `<span class="lead">${hlp(lead, ps)}</span>` : ""}</summary>
+    <div class="body"><div class="acts"><button type="button" class="lnk" data-cite="${id}">Копіювати реквізити</button><button type="button" class="lnk" data-perm="${id}">Посилання на картку</button></div>${c.body}</div></details>`;
+}
+
+/* ---------- огляд у діаграмах (одна серія — один колір; підпис значення на кінці) ---------- */
+function charts(T) {
+  const ov = $(".ov", T.el);
+  ov.innerHTML = T.charts.map((c, i) => {
+    const f = T.filters.find(x => x.k === c.filter), cnt = new Map();
+    T.view.forEach(r => r._f[f.k].forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1)));
+    let items = [...cnt.entries()];
+    if (c.type === "col") items.sort((a, b) => a[0].localeCompare(b[0]));
+    else { items.sort((a, b) => b[1] - a[1]); items = items.slice(0, c.top || 8); }
+    const max = Math.max(1, ...items.map(x => x[1]));
+    const nm = v => (f._names && f._names[v]) || v;
+    const bars = items.map(([v, n]) => {
+      const lab = `${nm(v)}: ${T.noun(n)}`;
+      return c.type === "col"
+        ? `<button type="button" class="cb" data-cf="${f.k}" data-cvv="${esc(v)}" aria-label="${esc(lab)} — показати" data-tip="${esc(lab)}"><span class="v">${num(n)}</span><span class="m" style="height:${Math.max(2, n / max * 100)}%"></span><span class="x">${esc(v)}</span></button>`
+        : `<button type="button" class="hb" data-cf="${f.k}" data-cvv="${esc(v)}" aria-label="${esc(lab)} — показати" data-tip="${esc(lab)}"><span class="x">${esc(nm(v))}</span><span class="t"><span class="m" style="width:${Math.max(1, n / max * 100)}%"></span><span class="v">${num(n)}</span></span></button>`;
+    }).join("");
+    return `<figure class="ch ${c.type === "bar" ? "hbar" : c.type}"><figcaption>${esc(c.label)}${T.view.length !== T.all.length ? " (у відібраному)" : ""}</figcaption><div class="plot">${bars || '<span class="note">Немає даних</span>'}</div></figure>`;
+  }).join("") + `<p class="note">Натисніть на стовпчик, щоб відібрати ці записи.</p>`;
+  $$("[data-tip]", ov).forEach(b => { b.addEventListener("mouseenter", e => showTip(e, esc(b.dataset.tip))); b.addEventListener("mouseleave", hideTip); b.addEventListener("focus", e => showTip(e, esc(b.dataset.tip))); b.addEventListener("blur", hideTip); });
+}
+
+/* ---------- адреса: #вкладка?q=…&фільтр=…&t=…&sort=…&id=… ---------- */
+function hashOf(T) {
+  const p = new URLSearchParams(), st = T.st;
+  if (T.soon) return "#" + T.hash;
+  if (st.id) p.set("id", st.id);
+  if (st.q.trim()) p.set("q", st.q.trim());
+  for (const f of T.filters) {
+    if (f.type === "chips") { const d = chipDef(T, f).sort().join(), c = st.f[f.k].slice().sort().join(); if (c !== d) p.set(f.k, st.f[f.k].join(",") || "-"); }
+    else if (st.f[f.k]) p.set(f.k, st.f[f.k]);
+  }
+  if (st.t.size) p.set("t", [...st.t].join(","));
+  if (st.sort !== T.sorts[0].k) p.set("sort", st.sort);
+  return "#" + T.hash + (p.toString() ? "?" + p.toString() : "");
+}
+function writeHash(T) {
+  const h = hashOf(T);
+  if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
+}
+function readHash(T, query) {
+  const p = new URLSearchParams(query || ""); T.st = blankState(T);
+  T.st.q = p.get("q") || ""; T.st.id = p.get("id") || null;
+  for (const f of T.filters) if (p.has(f.k)) T.st.f[f.k] = f.type === "chips" ? (p.get(f.k) === "-" ? [] : p.get(f.k).split(",")) : p.get(f.k);
+  if (p.get("t")) p.get("t").split(",").forEach(t => T.st.t.add(t));
+  if (p.get("sort") && T.sorts.some(s => s.k === p.get("sort"))) T.st.sort = p.get("sort");
+  if (T.el && !T.soon) { $(".q", T.el).value = T.st.q; $(".sort", T.el).value = T.st.sort; }
+}
+
+/* ================= Оболонка ================= */
+let CUR = null;
+let BYHASH = {};
+const LAST = "case-law-all-in-one:vkladka";
+function head() {
+  const T = CUR, nx = T.freq && T.freq.next ? fmtNext(T.freq.next()) : "";
+  $("#sub").textContent = T.sub;
+  $("#upd").innerHTML = (T.updated ? `<b>Оновлено ${fmt(T.updated)}</b> · ` : "") + `оновлюється ${esc(T.freq.text)}` + (nx ? ` · наступне оновлення орієнтовно ${esc(nx)}` : "");
+}
+function show(T, query) {
+  CUR = T;
+  for (const x of TABS) { x.el.hidden = x !== T; const b = $("#tab-" + x.key); b.setAttribute("aria-selected", String(x === T)); b.tabIndex = x === T ? 0 : -1; }
+  $("#h1").textContent = T.h1; document.title = T.label + " — Case-law: all in one";
+  $("#foot").innerHTML = T.foot;
+  if (query !== undefined) readHash(T, query);
+  head();
+  LS(LAST, T.key);
+  if (T.soon) return Promise.resolve();
+  if (T.all.length) apply(T);
+  return load(T);
+}
+function route() {
+  const [h, q] = location.hash.slice(1).split("?");
+  const T = BYHASH[decodeURIComponent(h)] || TABS[0];
+  return show(T, q || "");
+}
+function countView() {
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: location.pathname + location.hash.split("?")[0]}); } catch (e) {}
+}
+
+/* ---------- пошук у всіх розділах ---------- */
+function globalSearch(q) {
+  const box = $("#gres"), ps = pats(q);
+  if (!ps.length) { box.hidden = true; box.innerHTML = ""; return; }
+  const parts = TABS.filter(T => !T.soon).map(T => {
+    if (!T.all.length) return `<span class="gi wait">${esc(T.label)}: завантаження…</span>`;
+    const n = T.all.reduce((s, r) => s + (ps.every(p => p.test(r._t)) ? 1 : 0), 0);
+    return `<button type="button" class="gi" data-g="${T.key}"${n ? "" : " disabled"}>${esc(T.label)}: <b>${num(n)}</b>${T.extra && !T.extraOn ? ' <span class="note">(без колегій)</span>' : ""}</button>`;
+  });
+  box.innerHTML = `<span class="note">Знайдено в розділах:</span> ` + parts.join(""); box.hidden = false;
+}
+
+function start() {
+  BYHASH = Object.fromEntries(TABS.map(t => [t.hash, t]));
+  const nav = $("#tabs");
+  nav.innerHTML = TABS.map(T => `<button class="tab" role="tab" id="tab-${T.key}" aria-controls="panel-${T.key}" data-h="${T.hash}" type="button">
+    <span class="tl">${esc(T.label)}</span>${T.small ? `<small>${esc(T.small)}</small>` : ""}<span class="n" id="n-${T.key}"></span></button>`).join("");
+  const wrap = $("#panels");
+  TABS.forEach(T => wrap.appendChild(initTab(T)));
+  nav.addEventListener("click", e => { const b = e.target.closest(".tab"); if (!b) return;
+    const T = BYHASH[b.dataset.h]; if (T !== CUR) location.hash = hashOf(T); });
+  nav.addEventListener("keydown", e => { if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return; const i = TABS.indexOf(CUR) + (e.key === "ArrowRight" ? 1 : -1);
+    const T = TABS[(i + TABS.length) % TABS.length]; location.hash = hashOf(T); $("#tab-" + T.key).focus(); });
+  let lastTab = location.hash.split("?")[0];
+  window.addEventListener("hashchange", () => { const t = location.hash.split("?")[0]; route(); if (t !== lastTab) { countView(); lastTab = t; } });
+  // глобальний пошук
+  const g = $("#gq"), gs = debounce(() => globalSearch(g.value), 250);
+  g.addEventListener("input", gs);
+  $("#gres").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; const T = TABS.find(t => t.key === b.dataset.g);
+    T.st.q = g.value; location.hash = "#" + T.hash + "?q=" + encodeURIComponent(g.value.trim()); });
+  // теми
+  const th = $("#theme");
+  th.addEventListener("change", () => { document.documentElement.dataset.theme = th.value; LS("cl:tema", th.value); });
+  th.value = document.documentElement.dataset.theme;
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $$(".panel.side-open").forEach(p => p.classList.remove("side-open")); });
+  Promise.resolve(route()).finally(() => TABS.filter(T => T !== CUR && !T.soon).reduce((p, T) => p.then(() => load(T)), Promise.resolve()).then(() => { if ($("#gq").value) globalSearch($("#gq").value); }));
+}
+document.addEventListener("DOMContentLoaded", start);
+</script>
+</body>
+</html>
