@@ -312,8 +312,8 @@ def tab_ua(d):
 
     def links(r):
         return [("Сторінка рішення на hcj.gov.ua", r.get("hcj")), ("Текст рішення (hcj.gov.ua)", r.get("hcjf")),
-                ("Текст постанови в ЄДРСР", r.get("edrsr")), ("Текст рішення (Google Диск)", r.get("dr") if not r.get("hcjf") else None)] + \
-               [(f"Окрема думка {i + 1} (Google Диск)", u) for i, u in enumerate(r.get("od") or [])]
+                ("Текст постанови в ЄДРСР", r.get("edrsr"))] + \
+               [(f"Окрема думка {i + 1} (hcj.gov.ua)", u) for i, u in enumerate(r.get("od") or []) if "hcj.gov.ua" in u]
 
     def cite(r):
         kind = "постанова" if r["o"] == "ВП ВС" else "рішення"

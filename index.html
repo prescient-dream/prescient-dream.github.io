@@ -610,8 +610,8 @@ const TAB_UA = {
     if (r.dpx) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, r.dpx)}</div>`);
     (r.vpx || []).forEach(id => { const v = by.get(id); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, id, v ? v.n + ", " + fmt(v.d) : "")}</div>`); });
     const docs = [r.hcj && linkA(r.hcj, "Сторінка рішення на hcj.gov.ua"), r.hcjf && linkA(r.hcjf, "Текст рішення (hcj.gov.ua)"),
-      r.edrsr && linkA(r.edrsr, "Текст постанови в ЄДРСР"), !r.hcjf && r.dr && linkA(r.dr, "Текст рішення (Google Диск)"),
-      ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (Google Диск)`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
+      r.edrsr && linkA(r.edrsr, "Текст постанови в ЄДРСР"),
+      ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (hcj.gov.ua)`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
     return {
       date: fmt(r.d), title: hlp(r.t, ps),
       badges: `<span class="b">${esc(ORG_SH[r.o] || r.o)}</span>` + (r.rs ? `<span class="b ${RZ_UA(r.rs)}">${esc(r.rs)}</span>` : "")
