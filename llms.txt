@@ -47,6 +47,20 @@
 - https://prescient-dream.github.io/dani/vs.json — практика ВС (зразкові справи, ВП, ОП, палати)
 - https://prescient-dream.github.io/dani/vk/index.json — практика ВС, колегії суддів (файли за роками)
 - https://prescient-dream.github.io/ua/dani.json — українська дисциплінарна практика щодо суддів
+- https://prescient-dream.github.io/vpvs/dajdzhest.json — нові постанови Великої Палати ВС
+
+Опис полів (скорочені ключі, коди, можливі значення): https://prescient-dream.github.io/tekst/dani.html
+
+## Таблиці CSV для Excel
+
+UTF-8 з BOM, роздільник «;», колонки — поля сторінок записів текстової версії.
+
+- https://prescient-dream.github.io/dani/csv/k.csv — Зарубіжна конституційна практика (318 записів)
+- https://prescient-dream.github.io/dani/csv/vc.csv — Висновки Венеційської комісії (489 записів)
+- https://prescient-dream.github.io/dani/csv/d.csv — Зарубіжна дисциплінарна практика щодо суддів (307 записів)
+- https://prescient-dream.github.io/dani/csv/vs.csv — Практика Верховного Суду: зразкові справи, Велика Палата, об'єднані палати, палати, нові постанови ВП ВС (2777 записів)
+- https://prescient-dream.github.io/dani/csv/vs-kolehii.csv — Практика Верховного Суду: колегії суддів (автоматична розмітка) (12001 записів)
+- https://prescient-dream.github.io/dani/csv/ua.csv — Українська дисциплінарна практика щодо суддів (Дисциплінарні палати, ВРП, Велика Палата ВС) (2514 записів)
 
 ## Інтерактивна сторінка
 
