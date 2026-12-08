@@ -1,4 +1,6 @@
-# Case-law: all in one
+# Judex
+
+Колишня робоча назва — «Case-law: all in one».
 
 Спільна сторінка з вкладками: https://prescient-dream.github.io/
 

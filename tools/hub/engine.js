@@ -313,7 +313,7 @@ function head() {
 function show(T, query) {
   CUR = T;
   for (const x of TABS) { x.el.hidden = x !== T; const b = $("#tab-" + x.key); b.setAttribute("aria-selected", String(x === T)); b.tabIndex = x === T ? 0 : -1; }
-  $("#h1").textContent = T.h1; document.title = T.label + " — Case-law: all in one";
+  $("#h1").textContent = T.h1; document.title = T.label + " — Judex";
   $("#foot").innerHTML = T.foot;
   if (query !== undefined) readHash(T, query);
   head();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Case-law: all in one</title>
+<title>Judex</title>
 <meta name="author" content="В'ячеслав Плескач">
 <meta name="description" content="Зарубіжна конституційна і дисциплінарна практика щодо суддів, практика Верховного Суду та українська дисциплінарна практика щодо суддів — в одному місці, з пошуком і фільтрами">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%230057b8'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E§%3C/text%3E%3C/svg%3E">
@@ -13,7 +13,7 @@
 <script>
 /* тема, вкладка й лічильник — до завантаження лічильника, щоб перший перегляд зарахувався саме відкритій вкладці */
 (function () {
-  try { var t = localStorage.getItem("cl:tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  try { var t = localStorage.getItem("cl:tema"), O = {spokii: "chystyi", arkhiv: "mantiia", ievro: "pechatka"}; t = O[t] || t; if (/^(derzh|pechatka|mantiia|chystyi|nich)$/.test(t || "")) document.documentElement.dataset.theme = t; } catch (e) {}
   var H = {k: "#konstytutsiina", vc: "#venetsiiska", d: "#dystsyplinarna", vs: "#vs", ua: "#ua"};
   if (!/^#(konstytutsiina|venetsiiska|dystsyplinarna|vs|ua)(\?.*)?$/.test(location.hash)) {
     var s = null;
@@ -25,41 +25,41 @@
 </script>
 <script data-goatcounter="https://prescient-dream.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
-/* ---------- теми: лише змінні; розмітка спільна ---------- */
-:root, [data-theme="spokii"] {
-  --chart:#2c66a3;
-  --bg:#f7f6f3; --card:#fff; --ink:#1d1d1b; --mute:#64635f; --line:#e4e2dc; --acc:#1f4e79; --acc2:#e8eef5; --mark:#fff2a8;
-  --top:#f7f6f3; --top-ink:#1d1d1b; --top-line:#e4e2dc; --stripe:transparent;
-  --bad:#8a1f1f; --bad2:#f6e7e7; --good:#2f5f2a; --good2:#e9f1e6; --mid:#7a5a12; --mid2:#f5efe1; --oth:#4b437a; --oth2:#efeef8; --g:#4a4945; --g2:#f0efeb;
-  --hf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --bf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --r:8px; --h1w:650;
-}
-[data-theme="arkhiv"] {
-  --chart:#9b2c3a;
-  --bg:#f4eee2; --card:#fffdf7; --ink:#2b2520; --mute:#6a6056; --line:#e2d7c3; --acc:#7a1f2b; --acc2:#f4e4e1; --mark:#f7e3a1;
-  --top:#f4eee2; --top-ink:#2b2520; --top-line:#cdbfa6; --stripe:#7a1f2b;
-  --bad:#7a1f2b; --bad2:#f4e4e1; --good:#3e5d2c; --good2:#e8eedc; --mid:#7a5512; --mid2:#f3e8cf; --oth:#4f4466; --oth2:#ece6f0; --g:#5a5048; --g2:#efe8dc;
-  --hf:"PT Serif",Georgia,"Times New Roman",serif; --bf:"Source Sans 3","PT Sans",system-ui,sans-serif; --r:4px; --h1w:700;
-}
-[data-theme="derzh"] {
+/* ---------- теми: лише змінні; розмітка спільна; знак у шапці — свій для кожної теми (.lg-…) ---------- */
+:root, [data-theme="derzh"] {
   --chart:#0057b8;
   --bg:#ffffff; --card:#fff; --ink:#111; --mute:#555c66; --line:#dde2e8; --acc:#0057b8; --acc2:#e7f0fb; --mark:#ffe766;
-  --top:#0057b8; --top-ink:#fff; --top-line:#0057b8; --stripe:#ffd500;
+  --top:#0057b8; --top-ink:#fff; --top-line:#0057b8; --stripe:#ffd500; --logo:currentColor;
   --bad:#a1161f; --bad2:#fbe9ea; --good:#1f6b33; --good2:#e6f3e9; --mid:#7d5a00; --mid2:#fdf3d6; --oth:#3d3d8f; --oth2:#ecebfa; --g:#3f454d; --g2:#f1f3f5;
   --hf:"Source Sans 3",system-ui,sans-serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:3px; --h1w:700;
 }
-[data-theme="ievro"] {
-  --chart:#1d4f91;
-  --bg:#edf0f4; --card:#fff; --ink:#1b2633; --mute:#5a6675; --line:#d8dee6; --acc:#1d4f91; --acc2:#e5edf8; --mark:#fff0a0;
-  --top:#10284e; --top-ink:#fff; --top-line:#10284e; --stripe:#c9a227;
+[data-theme="pechatka"] {
+  --chart:#1d3f74;
+  --bg:#f3f5f8; --card:#fff; --ink:#18212e; --mute:#5a6675; --line:#d8dee6; --acc:#1d3f74; --acc2:#e8edf6; --mark:#fff0a0;
+  --top:#13233f; --top-ink:#f3ead2; --top-line:#13233f; --stripe:#c9a227; --logo:#c9a227;
   --bad:#9b1c1c; --bad2:#f8e8e8; --good:#25643a; --good2:#e5f2ea; --mid:#7a5a12; --mid2:#f6efdc; --oth:#47407a; --oth2:#eceaf6; --g:#46505c; --g2:#eef1f4;
-  --hf:"Source Sans 3",system-ui,sans-serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:2px; --h1w:600;
+  --hf:"PT Serif",Georgia,"Times New Roman",serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:2px; --h1w:700;
+}
+[data-theme="mantiia"] {
+  --chart:#9b2c3a;
+  --bg:#f7f1e6; --card:#fffdf8; --ink:#2b2520; --mute:#6a6056; --line:#e6dccb; --acc:#7a1f2b; --acc2:#f4e4e1; --mark:#f7e3a1;
+  --top:#5b1622; --top-ink:#fbf4e6; --top-line:#5b1622; --stripe:#d9b35b; --logo:currentColor;
+  --bad:#7a1f2b; --bad2:#f4e4e1; --good:#3e5d2c; --good2:#e8eedc; --mid:#7a5512; --mid2:#f3e8cf; --oth:#4f4466; --oth2:#ece6f0; --g:#5a5048; --g2:#efe8dc;
+  --hf:"PT Serif",Georgia,"Times New Roman",serif; --bf:"Source Sans 3","PT Sans",system-ui,sans-serif; --r:4px; --h1w:700;
+}
+[data-theme="chystyi"] {
+  --chart:#0b5cad;
+  --bg:#fafaf8; --card:#fff; --ink:#111; --mute:#5c5c58; --line:#e2e1dc; --acc:#0b5cad; --acc2:#e8f0f9; --mark:#fff2a8;
+  --top:#ffffff; --top-ink:#111; --top-line:#111; --stripe:transparent; --logo:#0b5cad;
+  --bad:#8a1f1f; --bad2:#f6e7e7; --good:#2f5f2a; --good2:#e9f1e6; --mid:#7a5a12; --mid2:#f5efe1; --oth:#4b437a; --oth2:#efeef8; --g:#4a4945; --g2:#f0efeb;
+  --hf:"PT Serif",Georgia,"Times New Roman",serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:6px; --h1w:700;
 }
 [data-theme="nich"] {
   --chart:#6f9be6;
-  --bg:#15171c; --card:#1d2027; --ink:#e8e6e1; --mute:#a5a29b; --line:#2f333c; --acc:#8fb7ff; --acc2:#243149; --mark:#5c4d12;
-  --top:#15171c; --top-ink:#e8e6e1; --top-line:#2f333c; --stripe:transparent;
+  --bg:#12151b; --card:#1b1f27; --ink:#e8e6e1; --mute:#a5a29b; --line:#2c313b; --acc:#8fb7ff; --acc2:#233048; --mark:#5c4d12;
+  --top:#0c0f14; --top-ink:#ece6d6; --top-line:#0c0f14; --stripe:#b8962e; --logo:#d4b155;
   --bad:#ffb3ac; --bad2:#3d2023; --good:#a6d99a; --good2:#1f3321; --mid:#f2cf7c; --mid2:#3a2f14; --oth:#c7bdff; --oth2:#2c2846; --g:#c9c6bf; --g2:#2a2d34;
-  --hf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --bf: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --r:8px; --h1w:600;
+  --hf:"PT Serif",Georgia,"Times New Roman",serif; --bf:"Source Sans 3",system-ui,sans-serif; --r:6px; --h1w:650;
   color-scheme: dark;
 }
 
@@ -75,8 +75,15 @@ a{color:var(--acc)}
 /* шапка */
 .top{background:var(--top);color:var(--top-ink);border-bottom:1px solid var(--top-line);box-shadow:inset 0 -3px 0 var(--stripe)}
 .top-in{max-width:1280px;margin:0 auto;padding:10px 24px 12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--hf);letter-spacing:.02em;color:inherit;text-decoration:none;margin-right:auto}
-.logo{width:30px;height:30px;flex:none}
+.brand{display:flex;align-items:center;gap:13px;font:700 20px/1.2 var(--hf);letter-spacing:.03em;color:inherit;text-decoration:none;margin-right:auto}
+.logo{width:40px;height:40px;flex:none;color:var(--logo)}
+.brand .logo{display:none}
+:root .lg-par, [data-theme="derzh"] .lg-par, [data-theme="pechatka"] .lg-mon, [data-theme="mantiia"] .lg-ter, [data-theme="chystyi"] .lg-kol, [data-theme="nich"] .lg-mon{display:block}
+[data-theme="pechatka"] .lg-par, [data-theme="mantiia"] .lg-par, [data-theme="chystyi"] .lg-par, [data-theme="nich"] .lg-par{display:none}
+[data-theme="pechatka"] .wm, [data-theme="nich"] .wm{text-transform:uppercase;letter-spacing:.22em}
+[data-theme="mantiia"] .wm{font-style:italic;letter-spacing:.04em}
+[data-theme="chystyi"] .wm{letter-spacing:.08em}
+[data-theme="chystyi"] .top{border-bottom-width:2px}
 .gs{flex:0 1 420px;min-width:220px}
 .gs input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
 .gres{max-width:1280px;margin:0 auto;padding:8px 24px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -202,12 +209,12 @@ footer select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var
 <body>
 <noscript><p style="padding:12px 24px">Інтерактивна сторінка потребує JavaScript. Уся практика є в <a href="/tekst/">текстовій версії</a>; опис ресурсу для ШІ — <a href="/llms.txt">llms.txt</a>.</p></noscript>
 <div class="top"><div class="top-in">
-  <a class="brand" href="#" onclick="return false"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="23" font-size="19" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">§</text></svg>Case-law: all in one</a>
+  <a class="brand" href="#" onclick="return false"><svg class="logo lg-par" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="23" font-size="19" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">§</text></svg><svg class="logo lg-mon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="11.5" fill="none" stroke="currentColor" stroke-width=".8"/><text x="16" y="22.5" font-size="17" font-weight="700" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">J</text></svg><svg class="logo lg-ter" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v23M10 28h12M6 9h20"/><circle cx="16" cy="5" r="1.4" fill="currentColor"/><path d="M8 9l-4 9h8zM24 9l-4 9h8z"/><path d="M4 18a4 2.4 0 0 0 8 0M20 18a4 2.4 0 0 0 8 0"/></svg><svg class="logo lg-kol" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16 2.5 3 9.2V11h26V9.2z"/><rect x="5.5" y="12.5" width="3" height="12"/><rect x="11.5" y="12.5" width="3" height="12"/><rect x="17.5" y="12.5" width="3" height="12"/><rect x="23.5" y="12.5" width="3" height="12"/><rect x="3" y="26" width="26" height="3.5"/></svg><span class="wm">Judex</span></a>
   <div class="gs"><input id="gq" type="search" placeholder="Пошук у всіх розділах" aria-label="Пошук у всіх розділах"></div>
 </div></div>
 <div class="gres" id="gres" hidden></div>
 <header class="h">
-<h1 id="h1">Case-law: all in one</h1>
+<h1 id="h1">Judex</h1>
 <div class="sub" id="sub"></div>
 <div class="upd" id="upd"></div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Розділи"></nav>
@@ -218,14 +225,14 @@ footer select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var
 <div class="fr">
 <label>Стиль сторінки: <select id="theme">
 <option value="derzh">Державний (основний)</option>
-<option value="spokii">Спокійний</option>
-<option value="arkhiv">Судовий архів</option>
-<option value="ievro">Європейський</option>
+<option value="pechatka">Судова печатка</option>
+<option value="mantiia">Мантія</option>
+<option value="chystyi">Чистий</option>
 <option value="nich">Нічний</option>
 </select></label>
 <a href="/tekst/">Текстова версія (для ШІ й читачів без JavaScript)</a>
 <a href="/llms.txt">llms.txt</a>
-<span>Case-law: all in one · <b class="ukladach">Укладач (автор ресурсу): В'ячеслав Плескач</b></span>
+<span>Judex · <b class="ukladach">Укладач (автор ресурсу): В'ячеслав Плескач</b></span>
 </div>
 <p class="zaborona">Комерційне використання інформації з цього ресурсу автором суворо заборонено!</p>
 </footer>
@@ -905,7 +912,7 @@ function head() {
 function show(T, query) {
   CUR = T;
   for (const x of TABS) { x.el.hidden = x !== T; const b = $("#tab-" + x.key); b.setAttribute("aria-selected", String(x === T)); b.tabIndex = x === T ? 0 : -1; }
-  $("#h1").textContent = T.h1; document.title = T.label + " — Case-law: all in one";
+  $("#h1").textContent = T.h1; document.title = T.label + " — Judex";
   $("#foot").innerHTML = T.foot;
   if (query !== undefined) readHash(T, query);
   head();

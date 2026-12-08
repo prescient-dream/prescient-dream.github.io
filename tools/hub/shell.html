@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Case-law: all in one</title>
+<title>Judex</title>
 <meta name="author" content="В'ячеслав Плескач">
 <meta name="description" content="Зарубіжна конституційна і дисциплінарна практика щодо суддів, практика Верховного Суду та українська дисциплінарна практика щодо суддів — в одному місці, з пошуком і фільтрами">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%230057b8'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E§%3C/text%3E%3C/svg%3E">
@@ -13,7 +13,7 @@
 <script>
 /* тема, вкладка й лічильник — до завантаження лічильника, щоб перший перегляд зарахувався саме відкритій вкладці */
 (function () {
-  try { var t = localStorage.getItem("cl:tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  try { var t = localStorage.getItem("cl:tema"), O = {spokii: "chystyi", arkhiv: "mantiia", ievro: "pechatka"}; t = O[t] || t; if (/^(derzh|pechatka|mantiia|chystyi|nich)$/.test(t || "")) document.documentElement.dataset.theme = t; } catch (e) {}
   var H = {k: "#konstytutsiina", vc: "#venetsiiska", d: "#dystsyplinarna", vs: "#vs", ua: "#ua"};
   if (!/^#(konstytutsiina|venetsiiska|dystsyplinarna|vs|ua)(\?.*)?$/.test(location.hash)) {
     var s = null;
@@ -30,12 +30,12 @@
 <body>
 <noscript><p style="padding:12px 24px">Інтерактивна сторінка потребує JavaScript. Уся практика є в <a href="/tekst/">текстовій версії</a>; опис ресурсу для ШІ — <a href="/llms.txt">llms.txt</a>.</p></noscript>
 <div class="top"><div class="top-in">
-  <a class="brand" href="#" onclick="return false"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="23" font-size="19" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">§</text></svg>Case-law: all in one</a>
+  <a class="brand" href="#" onclick="return false"><svg class="logo lg-par" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="23" font-size="19" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">§</text></svg><svg class="logo lg-mon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="11.5" fill="none" stroke="currentColor" stroke-width=".8"/><text x="16" y="22.5" font-size="17" font-weight="700" text-anchor="middle" fill="currentColor" font-family="PT Serif,Georgia,serif">J</text></svg><svg class="logo lg-ter" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v23M10 28h12M6 9h20"/><circle cx="16" cy="5" r="1.4" fill="currentColor"/><path d="M8 9l-4 9h8zM24 9l-4 9h8z"/><path d="M4 18a4 2.4 0 0 0 8 0M20 18a4 2.4 0 0 0 8 0"/></svg><svg class="logo lg-kol" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16 2.5 3 9.2V11h26V9.2z"/><rect x="5.5" y="12.5" width="3" height="12"/><rect x="11.5" y="12.5" width="3" height="12"/><rect x="17.5" y="12.5" width="3" height="12"/><rect x="23.5" y="12.5" width="3" height="12"/><rect x="3" y="26" width="26" height="3.5"/></svg><span class="wm">Judex</span></a>
   <div class="gs"><input id="gq" type="search" placeholder="Пошук у всіх розділах" aria-label="Пошук у всіх розділах"></div>
 </div></div>
 <div class="gres" id="gres" hidden></div>
 <header class="h">
-<h1 id="h1">Case-law: all in one</h1>
+<h1 id="h1">Judex</h1>
 <div class="sub" id="sub"></div>
 <div class="upd" id="upd"></div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Розділи"></nav>
@@ -46,14 +46,14 @@
 <div class="fr">
 <label>Стиль сторінки: <select id="theme">
 <option value="derzh">Державний (основний)</option>
-<option value="spokii">Спокійний</option>
-<option value="arkhiv">Судовий архів</option>
-<option value="ievro">Європейський</option>
+<option value="pechatka">Судова печатка</option>
+<option value="mantiia">Мантія</option>
+<option value="chystyi">Чистий</option>
 <option value="nich">Нічний</option>
 </select></label>
 <a href="/tekst/">Текстова версія (для ШІ й читачів без JavaScript)</a>
 <a href="/llms.txt">llms.txt</a>
-<span>Case-law: all in one · <b class="ukladach">Укладач (автор ресурсу): В'ячеслав Плескач</b></span>
+<span>Judex · <b class="ukladach">Укладач (автор ресурсу): В'ячеслав Плескач</b></span>
 </div>
 <p class="zaborona">Комерційне використання інформації з цього ресурсу автором суворо заборонено!</p>
 </footer>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Текстова версія «Case-law: all in one» для ШІ, пошукових систем і читачів без JavaScript.
+"""Текстова версія «Judex» (колишня робоча назва — «Case-law: all in one») для ШІ, пошукових систем і читачів без JavaScript.
 
 Автор: В'ячеслав Плескач
 
@@ -103,14 +103,14 @@ def page(rel, title, body, crumbs, desc=""):
     nav = " › ".join(f'<a href="/{E(u)}">{E(t)}</a>' if u is not None else E(t) for t, u in crumbs)
     write(rel, f"""<!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)} — Case-law: all in one</title>
+<title>{E(title)} — Judex</title>
 <meta name="author" content="В'ячеслав Плескач">
 <meta name="description" content="{E(desc or title)}">
 <link rel="canonical" href="{SITE}/{E(rel)}">
 <link rel="stylesheet" href="/tekst/s.css"></head><body>
 <nav>{nav}</nav>
 {body}
-<p class="m">Case-law: all in one — текстова версія. Укладач (автор ресурсу): В'ячеслав Плескач. Інтерактивна сторінка з пошуком і фільтрами: <a href="{SITE}/">{SITE}/</a></p>
+<p class="m">Judex — текстова версія. Укладач (автор ресурсу): В'ячеслав Плескач. Інтерактивна сторінка з пошуком і фільтрами: <a href="{SITE}/">{SITE}/</a></p>
 </body></html>
 """)
 
@@ -461,11 +461,11 @@ def main():
     counts = {T["key"]: build_tab(T) for T in tabs}
     secs = "".join(f'<li><a href="/tekst/{T["key"]}/">{E(T["name"])}</a> — {counts[T["key"]]} {T["unit"]}; дані оновлено {fmt(T["updated"])}, оновлюються {E(T["freq"])}.<br><span class="m">{E(T["about"])}</span></li>' for T in tabs)
     page("tekst/index.html", "Текстова версія",
-         f"<h1>Case-law: all in one — текстова версія</h1><p>Та сама практика, що й на інтерактивній сторінці, у вигляді звичайних сторінок: для ШІ-помічників, пошукових систем і читачів без JavaScript.</p><ul>{secs}"
+         f"<h1>Judex — текстова версія</h1><p>Та сама практика, що й на інтерактивній сторінці, у вигляді звичайних сторінок: для ШІ-помічників, пошукових систем і читачів без JavaScript.</p><ul>{secs}"
          "</ul>",
-         [("Текстова версія", None)], "Case-law: all in one — текстова версія практики")
+         [("Текстова версія", None)], "Judex — текстова версія практики")
     # llms.txt
-    L = ["# Case-law: all in one", "",
+    L = ["# Judex", "",
          "> Зарубіжна конституційна практика, висновки Венеційської комісії, зарубіжна дисциплінарна практика щодо суддів, практика Верховного Суду України (lpd.court.gov.ua) та українська дисциплінарна практика щодо суддів. Укладач (автор ресурсу): В'ячеслав Плескач.", "",
          "Як шукати: відкрийте показчик потрібного розділу, оберіть рік, суд, категорію, галузь чи стягнення й переходьте за посиланнями до сторінок записів. "
          "На сторінці запису — повний короткий зміст, реквізити для цитування і посилання на офіційне джерело (сайт суду чи Венеційської комісії, ЄДРСР, lpd.court.gov.ua). "
