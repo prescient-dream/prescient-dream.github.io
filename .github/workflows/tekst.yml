@@ -37,11 +37,24 @@ jobs:
           if [ -z "$DZHERELA" ]; then echo "::warning::Не задано секрет DZHERELA — оновлення пропущено"; exit 0; fi
           python3 -I tools/tekst.py
       - name: Перевірка і коміт
+        # Черга (concurrency) не дає двом запускам іти одночасно, але запуск із черги збирає той стан main, що був на момент
+        # його виклику. Якщо main тим часом змінився (коміт завдання чи попереднього запуску), push відхиляється — тоді беремо
+        # свіжий main, збираємо ще раз і повторюємо (до 3 спроб; з 12.12.2026).
+        env:
+          DZHERELA: ${{ secrets.DZHERELA }}
+          DZHERELA_TOKEN: ${{ secrets.DZHERELA_TOKEN }}
         run: |
-          git add -A dani tekst llms.txt sitemap.xml robots.txt
-          if git diff --cached --name-only | grep -vE '^(dani/|tekst/|llms\.txt$|sitemap\.xml$|robots\.txt$)'; then echo "Змінено недозволені файли"; exit 1; fi
-          if git diff --cached --quiet; then echo "Змін немає"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "Оновлення даних і текстової версії $(date -u +%d.%m.%Y)"
-          git push
+          for sproba in 1 2 3; do
+            git add -A dani tekst llms.txt sitemap.xml robots.txt
+            if git diff --cached --name-only | grep -vE '^(dani/|tekst/|llms\.txt$|sitemap\.xml$|robots\.txt$)'; then echo "Змінено недозволені файли"; exit 1; fi
+            if git diff --cached --quiet; then echo "Змін немає"; exit 0; fi
+            git commit -q -m "Оновлення даних і текстової версії $(date -u +%d.%m.%Y)"
+            if git push; then exit 0; fi
+            echo "::notice::main змінився під час збирання (спроба $sproba) — беру свіжий main і збираю ще раз"
+            git fetch -q --depth=1 origin main
+            git reset -q --hard origin/main
+            python3 -I tools/tekst.py
+          done
+          echo "::error::Не вдалося записати результат після 3 спроб"; exit 1
