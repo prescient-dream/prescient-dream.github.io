@@ -33,7 +33,7 @@ const TAB_K = {
     {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
     {k: "ofits", label: "Лише з офіційних джерел", test: r => r.official !== false},
   ],
-  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу останні додані", key: r => (r.added || "") + (r.date || "")}],
   charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Найбільше рішень — суди", filter: "sud", type: "bar", top: 8}],
   card(r, ps, T) {
     return {
@@ -87,7 +87,7 @@ const TAB_VC = {
     {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
     {k: "ua", label: "Лише щодо України", test: r => r.kraina_kod === "UKR"},
   ],
-  sorts: [{k: "date", label: "Спершу новіші документи", key: r => (r.date || "") + r.id}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  sorts: [{k: "date", label: "Спершу новіші документи", key: r => (r.date || "") + r.id}, {k: "added", label: "Спершу останні додані", key: r => (r.added || "") + (r.date || "")}],
   charts: [{label: "Документи за роками", filter: "rik", type: "col"}, {label: "Найбільше документів — країни", filter: "kr", type: "bar", top: 8}],
   card(r, ps, T) {
     const docs = arr(r.movy).map(m => `<div>${linkA(m.pdf, "Текст документа (" + esc(m.nazva) + ")")}</div>`).join("");
@@ -147,7 +147,7 @@ const TAB_D = {
     {k: "ssha", label: "Лише США", test: r => r.country === "США"},
     {k: "ievr", label: "Лише Європа і Канада", test: r => r.country !== "США"},
   ],
-  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу щойно додані", key: r => (r.added || "") + (r.date || "")}],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => r.date}, {k: "added", label: "Спершу останні додані", key: r => (r.added || "") + (r.date || "")}],
   charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Стягнення", filter: "st", type: "bar", top: 8}],
   card(r, ps, T) {
     return {
@@ -198,7 +198,7 @@ const TAB_VS = {
   id: r => String(r.i), date: r => r.d,
   text: r => r.n + " " + r.x + " " + (r.z || ""),
   filters: [
-    {k: "riv", label: "Рівень", type: "chips", get: r => [String(r.r)], name: v => R_VS[v], def: ["1", "2", "3", "4", "6"], order: "key"},
+    {k: "riv", label: "Рівень", type: "chips", get: r => [String(r.r)], name: v => R_VS[v], def: [], order: "key"},
     {k: "sud", label: "Суд", get: r => [r.s], all: "Усі суди"},
     {k: "yur", label: "Юрисдикція", get: r => [r.y], all: "Усі юрисдикції"},
     {k: "typ", label: "Тип питання", get: r => r.t ? [r.t] : [], name: v => (TAB_VS.M.typy || {})[v] || v, all: "Усі типи питань", order: "freq"},
@@ -206,7 +206,8 @@ const TAB_VS = {
     {k: "ch", label: "Чинність", get: r => [r.c], all: "Будь-яка чинність"},
   ],
   toggles: [{k: "perev", label: "Лише перевірені вручну", test: r => !!r.v}],
-  sorts: [{k: "date", label: "Від нових до старих", key: r => (r.d || "0000") + String(r.i).padStart(8, "0")}],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => (r.d || "0000") + String(r.i).padStart(12, "0")},
+    {k: "added", label: "Спершу останні додані", key: r => (r.a || r.op || "") + (r.d || "0000") + String(r.i).padStart(12, "0")}],
   charts: [{label: "Позиції за роками рішень", filter: "rik", type: "col"}, {label: "Найбільше позицій — галузі", filter: "hal", type: "bar", top: 8}],
   card(x, ps) {
     const HN = this.HN, M = this.M;
@@ -296,7 +297,8 @@ const TAB_UA = {
   ],
   toggles: [{k: "lanc", label: "Лише оскаржені (ВРП, ВП ВС)", test: r => !!((Array.isArray(r.vrp) && r.vrp.length) || r.vp || (r.vpx || []).length)},
     {k: "povt", label: "Із повторним розглядом після скасування ВП ВС", test: r => !!r.povt}],
-  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => (r.d || "") + r.id}],
+  sorts: [{k: "date", label: "Спершу новіші рішення", key: r => (r.d || "") + r.id},
+    {k: "added", label: "Спершу останні додані", key: r => (r.a || "") + (r.d || "") + r.id}],
   charts: [{label: "Рішення за роками", filter: "rik", type: "col"}, {label: "Застосовані стягнення", filter: "stj", type: "bar", top: 6},
     {label: "Найчастіші теми", filter: "tema", type: "bar", top: 10}],
   card(r, ps, T) {

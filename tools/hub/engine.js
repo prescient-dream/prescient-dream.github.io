@@ -130,7 +130,8 @@ function initTab(T) {
   if (LS("cl:ov") === "1") { $(".ov", el).hidden = false; $(".ovt", el).setAttribute("aria-expanded", "true"); }
   return el;
 }
-const chipDef = (T, f) => [...(f.def || []), ...(T.extraOn && T.extra.chip && f.k === T.extra.chip[0] ? [T.extra.chip[1]] : [])];
+// порожній def — жоден чип не підсвічено й показано все; тоді й підвантажені колегії не звужують відбір
+const chipDef = (T, f) => [...(f.def || []), ...((f.def || []).length && T.extraOn && T.extra.chip && f.k === T.extra.chip[0] ? [T.extra.chip[1]] : [])];
 function blankState(T) {
   const f = {}; (T.filters || []).forEach(x => f[x.k] = x.type === "chips" ? chipDef(T, x) : "");
   return {q: "", f, t: new Set(), sort: (T.sorts || [{}])[0].k, id: null};
@@ -167,7 +168,7 @@ function loadExtra(T, b) {
   b.textContent = T.extra.loading; b.disabled = true;
   return T.extraLoading = T.extra.load().then(recs => {
     prep(T, recs); T.all = T.all.concat(recs); T.extraOn = true;
-    if (T.extra.chip) T.st.f[T.extra.chip[0]] = [...new Set([...T.st.f[T.extra.chip[0]], T.extra.chip[1]])];
+    if (T.extra.chip && T.st.f[T.extra.chip[0]].length) T.st.f[T.extra.chip[0]] = [...new Set([...T.st.f[T.extra.chip[0]], T.extra.chip[1]])];
     b.remove(); tabCount(T); apply(T);
   }).catch(e => { b.textContent = "Колегії: не вдалося завантажити"; b.disabled = false; T.extraLoading = null; });
 }
