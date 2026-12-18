@@ -3,9 +3,11 @@
 
 Автор: В'ячеслав Плескач
 
-Забирає дані вкладок із джерел, адреси яких задає змінна середовища DZHERELA (JSON {"k": …, "d": …, "vs": …, "vk": …, "vc": …}; vc — необов'язкове;
+Забирає дані вкладок із джерел, адреси яких задає змінна середовища DZHERELA (JSON {"k": …, "d": …, "vs": …, "vk": …, "vc": …, "cj": …}; vc і cj — необов'язкові;
+cj — практика Суду ЄС, файл judex-cj.json.gz (gzip розпаковується сам);
 в автоматизації — секрет репозиторію, тож адреси не видно ні на сайті, ні в коді), і будує в корені репозиторію:
-  dani/           — копії даних для інтерактивної сторінки (k.json, d.json, vs.json; колегії ВС — dani/vk/<рік>.json і dani/vk/index.json);
+  dani/           — копії даних для інтерактивної сторінки (k.json, d.json, vs.json; колегії ВС — dani/vk/<рік>.json і dani/vk/index.json;
+                    Суд ЄС — dani/cj.json (рішення з року meta.rezoliutyvna_z) і архів dani/cj/<рік>.json, dani/cj/index.json);
   tekst/          — показчики (за роками, судами, категоріями тощо, по 100 записів) і окремі сторінки записів;
   llms.txt        — опис ресурсу для ШІ з посиланнями на показчики;
   dani/csv/<вкладка>.csv, tekst/dani.html — таблиці CSV для Excel (UTF-8 з BOM, роздільник «;») і опис полів JSON;
@@ -13,16 +15,16 @@
 Пише лише змінені файли й видаляє з tekst/ сторінки записів, яких більше немає. Лише стандартна бібліотека Python.
 
   DZHERELA='{"k":"https://…",…}' python3 tools/tekst.py
-  python3 tools/tekst.py --dzherela <тека з k.json d.json vs.json vk.json>   (перевірка без мережі)
+  python3 tools/tekst.py --dzherela <тека з k.json d.json vs.json vk.json [vc.json] [cj.json або cj.json.gz]>   (перевірка без мережі)
 """
-import argparse, csv, hashlib, html, io, json, os, re, sys, urllib.request
+import argparse, csv, gzip, hashlib, html, io, json, os, re, sys, urllib.request
 from collections import defaultdict, Counter
 
 SITE = "https://prescient-dream.github.io"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "tekst")
 KEYS = ("k", "d", "vs", "vk")
-OPT = ("vc",)             # необов'язкові джерела: без них вкладка лишається з попередньою копією даних
+OPT = ("vc", "cj")       # необов'язкові джерела: без них вкладка лишається з попередньою копією даних
 PAGE = 100
 E = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 fmt = lambda d: ".".join(reversed(str(d)[:10].split("-"))) if d else "—"
@@ -49,13 +51,19 @@ def vslug(v):
     return (s[:40].rstrip("-") + "-" if s else "") + fnv(str(v))[:6]
 
 
+def rozpakuvaty(b):
+    return gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
+
+
 def get(src, key, opt=False):
     if src:
         p = os.path.join(src, f"{key}.json")
+        if not os.path.exists(p) and os.path.exists(p + ".gz"):
+            p += ".gz"
         if opt and not os.path.exists(p):
             return None
-        with open(p, encoding="utf-8") as f:
-            return json.load(f)
+        with open(p, "rb") as f:
+            return json.loads(rozpakuvaty(f.read()).decode("utf-8"))
     urls = json.loads(os.environ.get("DZHERELA") or "{}")
     if not urls.get(key):
         if opt:
@@ -67,7 +75,7 @@ def get(src, key, opt=False):
     req = urllib.request.Request(urls[key], headers=hdr)
     try:
         with urllib.request.urlopen(req, timeout=300) as r:
-            return json.loads(r.read().decode("utf-8"))
+            return json.loads(rozpakuvaty(r.read()).decode("utf-8"))
     except Exception as e:     # без адреси джерела в повідомленні: журнал автоматизації публічний
         if opt:
             print(f"::warning::Не вдалося завантажити дані «{key}»: {type(e).__name__} — лишаю попередню копію")
@@ -199,6 +207,99 @@ def tab_d(d):
         links=lambda r: [("Текст рішення (оригінал)", r.get("doc_url")), ("Сторінка джерела", r.get("url") if r.get("url") != r.get("doc_url") else None)],
         cite=lambda r: f"{(r.get('body') or '').split(' — ')[-1]}{' (' + r['jurisdiction'] + ')' if r.get('jurisdiction') else ''}, {r.get('number','')}, {fmt(r.get('date'))}{', суддя ' + r['judge'] if r.get('judge') else ''} — {r.get('title_uk','')}.{' ' + (r.get('doc_url') or r.get('url')) if (r.get('doc_url') or r.get('url')) else ''}",
         note="Рішення латвійських органів подано без імен суддів. Короткий зміст підготовлено автоматизовано й не є офіційним перекладом.",
+    )
+
+
+MIS_R = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+EURLEX = "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:"
+CURIA = "https://curia.europa.eu/juris/liste.jsf?num="
+
+
+def data_slovamy(d):
+    try:
+        return f"{int(d[8:10])} {MIS_R[int(d[5:7]) - 1]} {d[:4]} року"
+    except (ValueError, IndexError):
+        return fmt(d)
+
+
+def cj_arkhiv():
+    """Архів практики Суду ЄС попередніх років з поточної копії на сайті (коли джерело недоступне)."""
+    ix = os.path.join(ROOT, "dani", "cj", "index.json")
+    if not os.path.exists(ix):
+        return []
+    out = []
+    for y in json.load(open(ix, encoding="utf-8")).get("roky", []):
+        f = os.path.join(ROOT, "dani", "cj", f"{y}.json")
+        if os.path.exists(f):
+            out += json.load(open(f, encoding="utf-8")).get("p", [])
+    return out
+
+
+def zapysaty_cj(x, dump):
+    """Суд ЄС: dani/cj.json — рішення з року meta.rezoliutyvna_z (вантажиться одразу); старіші — dani/cj/<рік>.json (кнопка «+ Архів»)."""
+    meta = dict(x.get("meta") or {})
+    z = str(meta.get("rezoliutyvna_z") or "2020")
+    osn = [r for r in x["rishennia"] if (r.get("d") or "") >= z]
+    roky = defaultdict(list)
+    for r in x["rishennia"]:
+        if (r.get("d") or "") < z:
+            roky[(r.get("d") or "")[:4] or "bez-daty"].append({k: v for k, v in r.items() if k != "r"})
+    tsyfry = sorted(y for y in roky if y.isdigit())
+    meta.update(arkhiv=sum(len(v) for v in roky.values()), arkhiv_vid=tsyfry[0] if tsyfry else "", arkhiv_do=tsyfry[-1] if tsyfry else "")
+    write("dani/cj.json", dump({"meta": meta, "haluzi": x.get("haluzi", []), "derzhavy": x.get("derzhavy", {}), "rishennia": osn}))
+    for y, lst in roky.items():
+        write(f"dani/cj/{y}.json", dump({"p": lst}))
+    write("dani/cj/index.json", dump({"roky": sorted(roky, reverse=True), "kilkist": {y: len(v) for y, v in roky.items()}}))
+    print(f"Суд ЄС: {len(osn)} рішень з {z} р. у dani/cj.json, архів — {meta['arkhiv']} ({len(roky)} файлів за роками)")
+
+
+def tab_cj(d):
+    recs = d.get("rishennia", [])
+    meta = d.get("meta", {})
+    hn = {h[0]: h[1] for h in d.get("haluzi", [])}
+    dz = d.get("derzhavy", {})
+    zn = meta.get("znachennia", {})
+    sud = lambda r: "Загальний суд ЄС" if r.get("u") == "T" else "Суд ЄС"
+    spravy = lambda r: r.get("ss") or [r.get("s", "")]
+    stan = {"reziume": "англійською і французькою опубліковано лише резюме", "nema": "тексту англійською чи французькою немає (лише мовою провадження)"}
+
+    def fields(r):
+        return [
+            ("Суд", sud(r)), ("Склад суду", r.get("k")),
+            ("Номер справи", ", ".join(spravy(r))), ("Вид провадження", "; ".join(r.get("p") or [])),
+            ("Держава", ", ".join(dz.get(g, g) for g in r.get("g") or [])), ("Сторони (англійською)", r.get("n")),
+            ("Ключові слова (англійською)", r.get("w")), ("Галузі права", " · ".join(hn.get(h, h) for h in r.get("h") or [])),
+            ("Значення для України", " · ".join(f"{z} — {zn.get(z, z)}" for z in r.get("z") or [])),
+            ("Суддя-доповідач", r.get("dp")), ("Генеральний адвокат", r.get("ga")), ("ECLI", r.get("e")), ("CELEX", r.get("id")),
+            ("Рішень Суду ЄС, що посилаються на це рішення", r.get("i")),
+            ("Текст рішення", "; ".join(x for x in (stan.get(r.get("t")), "опубліковано витяг" if r.get("v") else "",
+                                                       "лише французькою" if r.get("m") == "fra" else "") if x)),
+            ("Резолютивна частина (мовою тексту рішення)", r.get("r")),
+        ]
+
+    def cite(r):
+        ss = spravy(r)
+        sp = f"у справах {', '.join(ss[:-1])} і {ss[-1]}" if len(ss) > 1 else f"у справі {ss[0]}"
+        return (f"рішення {sud(r)}{' (' + r['k'] + ')' if r.get('k') else ''} від {data_slovamy(r.get('d', ''))} {sp}"
+                f"{' «' + r['n'] + '»' if r.get('n') else ''}{', ' + r['e'] if r.get('e') else ''}. {EURLEX}{r['id']}")
+    return dict(
+        key="cj", hash="sud-ies", name="Практика Суду ЄС", unit="рішень",
+        about="Рішення Суду Європейського Союзу і Загального суду ЄС за весь час (з відкритих даних Бюро публікацій ЄС — CELLAR, EUR-Lex): реквізити, склад суду, вид провадження, держава, сторони й ключові слова (англійською), галузі права, значення для України, резолютивна частина (для рішень з 2020 року, мовою тексту рішення).",
+        freq="щотижня, у неділю", updated=meta.get("onovleno", ""), inline=True,
+        recs=recs, id=lambda r: r["id"], date=lambda r: r.get("d", ""),
+        title=lambda r: f"{', '.join(spravy(r))}{' — ' + r['n'] if r.get('n') else ''}",
+        line=lambda r: ", ".join(x for x in (sud(r), r.get("k"), "; ".join(r.get("p") or [])) if x),
+        facets=[("haluz", "Галузь права", lambda r: [hn.get(h, h) for h in r.get("h") or []]),
+                ("znachennia", "Значення для України", lambda r: [f"{z} — {zn.get(z, z)}" for z in r.get("z") or []]),
+                ("derzhava", "Держава", lambda r: [dz.get(g, g) for g in r.get("g") or []])],
+        fields=fields,
+        # на сторінках за датою — без того, що вже є в заголовку й рядку під ним, і без кількості посилань
+        # (вона щотижня змінюється в старих рішеннях — сторінки минулих років переписувалися б щоразу)
+        fields_inline=lambda r: [(k, v) for k, v in fields(r) if k not in ("Суд", "Склад суду", "Вид провадження",
+                                 "Сторони (англійською)", "Рішень Суду ЄС, що посилаються на це рішення") and not (k == "Номер справи" and not r.get("ss"))],
+        links=lambda r: [("Текст на EUR-Lex", EURLEX + r["id"]), ("Справа на CURIA", CURIA + urllib.request.quote(r.get("s", ""), safe=""))],
+        cite=cite,
+        note="Джерело: " + (meta.get("dzherelo") or "Бюро публікацій Європейського Союзу (CELLAR, EUR-Lex), © Європейський Союз") + ". Галузі права й значення для України визначено автоматично.",
     )
 
 
@@ -379,6 +480,16 @@ POLIA = [
         ("op", "дата оприлюднення в ЄДРСР"), ("vr", "вид документа"), ("c", "«містить відступ», якщо ВП відступила від висновку"),
         ("ds", "реквізити: [номер справи, дата, номер провадження, вид, номер документа в ЄДРСР]"), ("t, h, rb", "тип питання, галузі, рубрики (зазвичай порожні)"),
     ], ""),
+    ("dani/cj.json", "Практика Суду ЄС (Суд і Загальний суд ЄС)", "rishennia", [
+        ("id", "CELEX (напр. 62019CJ0791)"), ("s", "номер справи (C-… — Суд, T-… — Загальний суд)"), ("ss", "номери всіх об'єднаних справ (список)"),
+        ("d", "дата рішення"), ("u", "суд: C — Суд ЄС, T — Загальний суд ЄС"), ("k", "склад суду (Велика палата, повний склад, палата)"),
+        ("p", "вид провадження (список)"), ("g", "держава (коди ISO 3166-1 alpha-3; назви — derzhavy): у преюдиційних справах — держава суду, що звернувся; у позовах про невиконання зобов'язань — держава-відповідач"),
+        ("n", "сторони (англійською)"), ("w", "ланцюжок ключових слів (англійською; є не в усіх рішеннях)"),
+        ("h", "коди галузей права (назви й значення — масив haluzi: [код, назва, вид значення])"), ("z", "вид значення для України (meta.znachennia): 1 — міжнародний договір України прямо відсилає до практики Суду ЄС; 2 — наближення законодавства; 3 — загальні стандарти правовладдя й прав людини; 4 — лише внутрішні справи ЄС"),
+        ("dp, ga", "суддя-доповідач і генеральний адвокат"), ("e", "ECLI"), ("i", "кількість рішень Суду ЄС, що посилаються на це рішення"),
+        ("t", "текст: reziume — англійською й французькою лише резюме; nema — лише мовою провадження"), ("m", "fra — текст лише французькою"), ("v", "1 — опубліковано витяг"),
+        ("r", "резолютивна частина мовою тексту рішення (для рішень з року meta.rezoliutyvna_z)"), ("a", "дата додавання рішення на вкладку (у рішень першого випуску поля немає)"),
+    ], "meta: onovleno — дата оновлення; ostannia_data — дата найновішого рішення; arkhiv — кількість рішень архіву (dani/cj/<рік>.json, ті самі поля без r; перелік — dani/cj/index.json); dzherelo — джерело й умови"),
     ("dani/k.json", "Зарубіжна конституційна практика", "rishennia", [
         ("id", "ідентифікатор «код країни:номер рішення»"), ("court, country, court_name", "код суду, країна, назва суду"), ("date", "дата рішення"), ("published", "дата оприлюднення"),
         ("number", "номер рішення"), ("kind_uk", "вид рішення"), ("title_uk", "назва українською"), ("act_uk", "предмет перевірки (акт)"), ("result", "результат перевірки"),
@@ -430,7 +541,7 @@ def export_csv(T, vybir=None, nazva=None, sufiks=""):
                 cols.insert(cols.index(prev) + 1, l)
             prev = l
             row[l] = row[l] + " | " + str(v) if l in row else str(v)
-        row["Сторінка в текстовій версії"] = f"{SITE}/tekst/{T['key']}/r/{slug(T['id'](r))}.html"
+        row["Сторінка в текстовій версії"] = T["url"](r) if T.get("url") else f"{SITE}/tekst/{T['key']}/r/{slug(T['id'](r))}.html"
         rows.append(row)
     cols.append("Сторінка в текстовій версії")
     buf = io.StringIO()
@@ -472,20 +583,43 @@ def build_tab(T):
         if s in seen:
             sys.exit(f"Збіг імен сторінок: {seen[s]} і {T['id'](r)} → {s}")
         seen[s] = T["id"](r)
-    rec_url = lambda r: f"/{base}/r/{slug(T['id'](r))}.html"
+    inline = T.get("inline")       # без окремих сторінок записів: повні записи — на сторінках «Усі записи за датою»
+    chas = f"{base}/chas"
+    if inline:
+        cnt_y = Counter((T["date"](r) or "")[:4] or "bez-daty" for r in recs)
+        def chas_page(r):
+            d = T["date"](r) or ""
+            y = d[:4] or "bez-daty"
+            if len(recs) <= 150:
+                return "index.html"
+            return f"{y}-{d[5:7]}.html" if cnt_y[y] > 150 and y.isdigit() else f"{y}.html"
+        rec_url = lambda r: f"/{chas}/{chas_page(r)}#{slug(T['id'](r))}"
+    else:
+        rec_url = lambda r: f"/{base}/r/{slug(T['id'](r))}.html"
+    T["url"] = lambda r: SITE + rec_url(r)
     crumbs0 = [("Текстова версія", "tekst/"), (T["name"], f"{base}/")]
 
     def item(r):
         return f'<li><a href="{rec_url(r)}">{E(T["title"](r))}</a><br><span class="m">{fmt(T["date"](r))} · {E(T["line"](r))}</span></li>'
 
-    def ol(rs):
-        return f"<ol>{''.join(item(r) for r in rs)}</ol>"
+    def item_full(r):
+        dl = "".join(f"<dt>{E(k)}</dt><dd>{E(v)}</dd>" for k, v in T.get("fields_inline", T["fields"])(r) if v)
+        lk = " · ".join(f'<a href="{E(u)}">{E(t)}</a>' for t, u in T["links"](r) if u)
+        rid = T["id"](r)
+        return (f'<li id="{slug(rid)}"><h2>{E(T["title"](r))}</h2><p class="m">{fmt(T["date"](r))} · {E(T["line"](r))}</p><dl>{dl}'
+                f'<dt>Реквізити для цитування</dt><dd>{E(T["cite"](r))}</dd></dl><p>{lk}{" · " if lk else ""}'
+                f'<a href="/#{T["hash"]}?id={urllib.request.quote(rid, safe="")}">Відкрити в інтерактивному перегляді</a></p></li>')
+
+    def ol(rs, full=False):
+        return f"<ol>{''.join((item_full if full else item)(r) for r in rs)}</ol>"
 
     def listing(prefix, title, rs, crumbs, desc):
         """≤150 записів — одна сторінка; інакше — за роками (рік понад 150 — за місяцями). Сторінки минулих періодів не змінюються."""
+        full = inline and prefix == chas
+        ol_ = lambda x: ol(x, full) + (f'<p class="m">{E(T["note"])}</p>' if full else "")
         head = f"<h1>{E(title)}</h1><p class=\"m\">{len(rs)} {T['unit']}, від нових до старих.</p>"
         if len(rs) <= 150:
-            page(f"{prefix}/index.html", title, head + ol(rs), crumbs + [(title, None)], desc)
+            page(f"{prefix}/index.html", title, head + ol_(rs), crumbs + [(title, None)], desc)
             return
         years = defaultdict(list)
         for r in rs:
@@ -500,19 +634,19 @@ def build_tab(T):
                 ml = []
                 for m in sorted(months, reverse=True):
                     t = f"{title} — {MONTHS[int(m) - 1]} {y}"
-                    page(f"{prefix}/{y}-{m}.html", t, f"<h1>{E(t)}</h1><p class=\"m\">{len(months[m])} {T['unit']}.</p>" + ol(months[m]),
+                    page(f"{prefix}/{y}-{m}.html", t, f"<h1>{E(t)}</h1><p class=\"m\">{len(months[m])} {T['unit']}.</p>" + ol_(months[m]),
                          crumbs + [(title, f"{prefix}/"), (f"{y}", f"{prefix}/{y}.html"), (MONTHS[int(m) - 1], None)], f"{desc}, {MONTHS[int(m) - 1]} {y}")
                     ml.append(f'<li><a href="/{prefix}/{y}-{m}.html">{MONTHS[int(m) - 1]} {y}</a> — {len(months[m])}</li>')
                 page(f"{prefix}/{y}.html", f"{title} — {y}", f"<h1>{E(title)} — {y}</h1><p class=\"m\">{len(ry)} {T['unit']}, за місяцями.</p><ul>{''.join(ml)}</ul>",
                      crumbs + [(title, f"{prefix}/"), (y, None)], f"{desc}, {y}")
             else:
-                page(f"{prefix}/{y}.html", f"{title} — {y}", f"<h1>{E(title)} — {y}</h1><p class=\"m\">{len(ry)} {T['unit']}.</p>" + ol(ry),
+                page(f"{prefix}/{y}.html", f"{title} — {y}", f"<h1>{E(title)} — {y}</h1><p class=\"m\">{len(ry)} {T['unit']}.</p>" + ol_(ry),
                      crumbs + [(title, f"{prefix}/"), (y, None)], f"{desc}, {y}")
             links.append(f'<li><a href="/{prefix}/{y}.html">{"без дати" if y == "bez-daty" else E(y)}</a> — {len(ry)}</li>')
         page(f"{prefix}/index.html", title, head + f"<ul>{''.join(links)}</ul>", crumbs + [(title, None)], desc)
 
     # окремі сторінки записів
-    for r in recs:
+    for r in ([] if inline else recs):
         dl = "".join(f"<dt>{E(k)}</dt><dd>{E(v)}</dd>" for k, v in T["fields"](r) if v)
         lk = "".join(f'<li><a href="{E(u)}">{E(t)}</a></li>' for t, u in T["links"](r) if u)
         rid = T["id"](r)
@@ -522,7 +656,7 @@ def build_tab(T):
              f'<li><a href="/#{T["hash"]}?id={urllib.request.quote(rid, safe="")}">Відкрити в інтерактивному перегляді</a></li></ul><p class="m">{E(T["note"])}</p>',
              crumbs0 + [(T["title"](r)[:80], None)], (T["line"](r) + ". " + T["title"](r))[:300])
     # показчики
-    listing(f"{base}/chas", "Усі записи за датою", recs, crumbs0, f"{T['name']}: усі записи від нових до старих")
+    listing(chas, "Усі записи за датою", recs, crumbs0, f"{T['name']}: усі записи від нових до старих")
     fac_html = []
     for fk, fl, get in T["facets"]:
         groups = defaultdict(list)
@@ -559,16 +693,22 @@ def main():
         x = get(a.dzherela, k, opt=True)
         prev = os.path.join(ROOT, "dani", f"{k}.json")
         if x is not None:
-            print(f"Джерело «{k}»: завантажено ({x.get('meta', {}).get('count', '?')} записів, оновлено {x.get('meta', {}).get('updated', '?')})")
+            m = x.get("meta", {})
+            print(f"Джерело «{k}»: завантажено ({m.get('count', m.get('rishen', '?'))} записів, оновлено {m.get('updated', m.get('onovleno', '?'))})")
         elif not a.dzherela and not json.loads(os.environ.get("DZHERELA") or "{}").get(k):
             print(f"Джерело «{k}»: адреси немає в секреті DZHERELA — лишаю попередню копію")
         else:
             print(f"Джерело «{k}»: не завантажено — лишаю попередню копію")
         if x is None and os.path.exists(prev):
             x = json.load(open(prev, encoding="utf-8"))
+            if k == "cj":          # архів попередніх років — окремими файлами
+                x["rishennia"] = x.get("rishennia", []) + cj_arkhiv()
         if x is not None:
             (x.get("meta") or {}).pop("repo", None)
-            write(f"dani/{k}.json", dump(x))
+            if k == "cj":
+                zapysaty_cj(x, dump)
+            else:
+                write(f"dani/{k}.json", dump(x))
         raw[k] = x
     roky = defaultdict(list)       # колегії ВС — за роками рішення, щоб щотижня змінювався лише поточний рік
     for x in raw["vk"]["p"]:
@@ -578,7 +718,8 @@ def main():
     write("dani/vk/index.json", dump({"roky": sorted(roky, reverse=True), "kilkist": {y: len(v) for y, v in roky.items()}}))
     dj_p = os.path.join(ROOT, "vpvs", "dajdzhest.json")      # нові постанови ВП ВС — дані лежать на самому сайті
     dj_vs = json.load(open(dj_p, encoding="utf-8")) if os.path.exists(dj_p) else None
-    tabs = [tab_k(raw["k"])] + ([tab_vc(raw["vc"])] if raw.get("vc") and raw["vc"].get("vysnovky") else []) + [tab_d(raw["d"]), tab_vs(raw["vs"], raw["vk"], dj_vs)]
+    tabs = [tab_k(raw["k"])] + ([tab_vc(raw["vc"])] if raw.get("vc") and raw["vc"].get("vysnovky") else []) + [tab_d(raw["d"])] \
+        + ([tab_cj(raw["cj"])] if raw.get("cj") and raw["cj"].get("rishennia") else []) + [tab_vs(raw["vs"], raw["vk"], dj_vs)]
     ua_path = os.path.join(ROOT, "ua", "dani.json")       # українська вкладка — дані лежать на самому сайті
     if os.path.exists(ua_path):
         tabs.append(tab_ua(json.load(open(ua_path, encoding="utf-8"))))
@@ -598,9 +739,10 @@ def main():
          [("Текстова версія", None)], "Judex — текстова версія практики")
     # llms.txt
     L = ["# Judex", "",
-         "> Зарубіжна конституційна практика, висновки Венеційської комісії, зарубіжна дисциплінарна практика щодо суддів, практика Верховного Суду України (lpd.court.gov.ua) та українська дисциплінарна практика щодо суддів. Укладач (автор ресурсу): В'ячеслав Плескач.", "",
+         "> Зарубіжна конституційна практика, висновки Венеційської комісії, зарубіжна дисциплінарна практика щодо суддів, практика Суду ЄС і Загального суду ЄС, практика Верховного Суду України (lpd.court.gov.ua) та українська дисциплінарна практика щодо суддів. Укладач (автор ресурсу): В'ячеслав Плескач.", "",
          "Як шукати: відкрийте показчик потрібного розділу, оберіть рік, суд, категорію, галузь чи стягнення й переходьте за посиланнями до сторінок записів. "
-         "На сторінці запису — повний короткий зміст, реквізити для цитування і посилання на офіційне джерело (сайт суду чи Венеційської комісії, ЄДРСР, lpd.court.gov.ua). "
+         "На сторінці запису — повний короткий зміст, реквізити для цитування і посилання на офіційне джерело (сайт суду чи Венеційської комісії, ЄДРСР, lpd.court.gov.ua, EUR-Lex). "
+         "У розділі практики Суду ЄС окремих сторінок записів немає: повні записи — на сторінках «Усі записи за датою» (за роками й місяцями), показчики посилаються на них. "
          "Посилайтеся на офіційне джерело, а не на цей ресурс; короткі змісти зарубіжних рішень — неофіційний переклад.", ""]
     for T in tabs:
         L += [f"## {T['name']}", "", f"{T['about']} Записів: {counts[T['key']]}. Дані оновлено {fmt(T['updated'])}; оновлюються {T['freq']}.", "",
@@ -608,6 +750,7 @@ def main():
               f"- [Усі записи за датою]({SITE}/tekst/{T['key']}/chas/): за роками й місяцями", ""]
     L += ["## Дані у форматі JSON (для програмної обробки)", "",
           f"- {SITE}/dani/k.json — зарубіжна конституційна практика", f"- {SITE}/dani/vc.json — висновки Венеційської комісії", f"- {SITE}/dani/d.json — зарубіжна дисциплінарна практика",
+          f"- {SITE}/dani/cj.json — практика Суду ЄС і Загального суду ЄС з 2020 року", f"- {SITE}/dani/cj/index.json — практика Суду ЄС, архів попередніх років (файли за роками)",
           f"- {SITE}/dani/vs.json — практика ВС (зразкові справи, ВП, ОП, палати)", f"- {SITE}/dani/vk/index.json — практика ВС, колегії суддів (файли за роками)", f"- {SITE}/ua/dani.json — українська дисциплінарна практика щодо суддів",
           f"- {SITE}/vpvs/dajdzhest.json — нові постанови Великої Палати ВС", "",
           f"Опис полів (скорочені ключі, коди, можливі значення): {SITE}/tekst/dani.html", "",

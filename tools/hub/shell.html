@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Judex</title>
 <meta name="author" content="В'ячеслав Плескач">
-<meta name="description" content="Зарубіжна конституційна і дисциплінарна практика щодо суддів, практика Верховного Суду та українська дисциплінарна практика щодо суддів — в одному місці, з пошуком і фільтрами">
+<meta name="description" content="Зарубіжна конституційна і дисциплінарна практика щодо суддів, практика Суду ЄС, практика Верховного Суду та українська дисциплінарна практика щодо суддів — в одному місці, з пошуком і фільтрами">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%230057b8'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E§%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="Опис ресурсу для ШІ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,8 +14,8 @@
 /* тема, вкладка й лічильник — до завантаження лічильника, щоб перший перегляд зарахувався саме відкритій вкладці */
 (function () {
   try { var t = localStorage.getItem("cl:tema"), O = {spokii: "chystyi", arkhiv: "mantiia", ievro: "pechatka"}; t = O[t] || t; if (/^(derzh|pechatka|mantiia|chystyi|nich)$/.test(t || "")) document.documentElement.dataset.theme = t; } catch (e) {}
-  var H = {k: "#konstytutsiina", vc: "#venetsiiska", d: "#dystsyplinarna", vs: "#vs", ua: "#ua"};
-  if (!/^#(konstytutsiina|venetsiiska|dystsyplinarna|vs|ua)(\?.*)?$/.test(location.hash)) {
+  var H = {k: "#konstytutsiina", vc: "#venetsiiska", d: "#dystsyplinarna", cj: "#sud-ies", vs: "#vs", ua: "#ua"};
+  if (!/^#(konstytutsiina|venetsiiska|dystsyplinarna|sud-ies|vs|ua)(\?.*)?$/.test(location.hash)) {
     var s = null;
     try { s = localStorage.getItem("case-law-all-in-one:vkladka"); } catch (e) {}
     try { history.replaceState(null, "", location.pathname + location.search + (H[s] || H.k)); } catch (e) {}

@@ -50,7 +50,7 @@ function slug(id) {
   if (/[^\x00-\x7f]/.test(id) || s.length > 80 || !s) s = (s ? s.slice(0, 60).replace(/-+$/, "") + "-" : "") + fnv(id);
   return s;
 }
-const recUrl = (T, id) => location.origin + "/tekst/" + T.key + "/r/" + slug(id) + ".html";
+const recUrl = (T, id) => T.perm ? T.perm(id) : location.origin + "/tekst/" + T.key + "/r/" + slug(id) + ".html";
 
 /* ---------- копіювання ---------- */
 function copyText(t, btn) {
@@ -170,7 +170,7 @@ function loadExtra(T, b) {
     prep(T, recs); T.all = T.all.concat(recs); T.extraOn = true;
     if (T.extra.chip && T.st.f[T.extra.chip[0]].length) T.st.f[T.extra.chip[0]] = [...new Set([...T.st.f[T.extra.chip[0]], T.extra.chip[1]])];
     b.remove(); tabCount(T); apply(T);
-  }).catch(e => { b.textContent = "Колегії: не вдалося завантажити"; b.disabled = false; T.extraLoading = null; });
+  }).catch(e => { b.textContent = T.extra.error || "Колегії: не вдалося завантажити"; b.disabled = false; T.extraLoading = null; });
 }
 function tabCount(T) {
   const n = $("#n-" + T.key);
@@ -339,7 +339,7 @@ function globalSearch(q) {
   const parts = TABS.filter(T => !T.soon).map(T => {
     if (!T.all.length) return `<span class="gi wait">${esc(T.label)}: завантаження…</span>`;
     const n = T.all.reduce((s, r) => s + (ps.every(p => p.test(r._t)) ? 1 : 0), 0);
-    return `<button type="button" class="gi" data-g="${T.key}"${n ? "" : " disabled"}>${esc(T.label)}: <b>${num(n)}</b>${T.extra && !T.extraOn ? ' <span class="note">(без колегій)</span>' : ""}</button>`;
+    return `<button type="button" class="gi" data-g="${T.key}"${n ? "" : " disabled"}>${esc(T.label)}: <b>${num(n)}</b>${T.extra && !T.extraOn ? ` <span class="note">(${esc(T.extra.short || "без колегій")})</span>` : ""}</button>`;
   });
   box.innerHTML = `<span class="note">Знайдено в розділах:</span> ` + parts.join(""); box.hidden = false;
 }
