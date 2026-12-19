@@ -696,6 +696,7 @@ const TAB_UA = {
     return {
       date: fmt(r.d), title: hlp(r.t, ps),
       badges: `<span class="b">${esc(ORG_SH[r.o] || r.o)}</span>` + (r.rs ? `<span class="b ${RZ_UA(r.rs)}">${esc(r.rs)}</span>` : "")
+        + (r.zm ? `<span class="b good" title="Змішане рішення: щодо інших суддів відмовлено у притягненні">щодо інших — відмова</span>` : "")
         + (r.stj || []).map(v => `<span class="b">${esc(v)}</span>`).join("")
         + (r.kv || []).map(v => `<span class="b g">${esc(v.replace(" ч. 1 ст. 106", ""))}</span>`).join("") + `<span class="b g">№ ${esc(r.n)}</span>`,
       lead: r.rez || "",
@@ -725,7 +726,7 @@ function kvName(v) {
 
 function uaRez(r) {
   const extra = (r.rz || []).filter(x => !(r.rs || "").includes(x) && !/^(притягнуто|відмовлено у притягненні|залишено без змін|скасовано|змінено|рішення залишено без змін|рішення скасовано)$/.test(x));
-  return [r.rs, ...extra].filter(Boolean).join("; ");
+  return [r.rs + (r.zm ? " (щодо інших суддів — відмовлено у притягненні)" : ""), ...extra].filter(Boolean).join("; ");
 }
 
 function stjBase(v) {
