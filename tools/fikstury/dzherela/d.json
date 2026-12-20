@@ -1,0 +1,217 @@
+{
+"rishennia": [
+{
+"id": "SYN-d-0",
+"country": "США",
+"jurisdiction": "США, Джорджія",
+"body": "Синтетичний текст body 0",
+"date": "2024-12-27",
+"date_approx": false,
+"number": "Синтетичний текст number 0",
+"kind_uk": "Синтетичний текст kind_uk 0",
+"judge": "Синтетичний текст judge 0",
+"judge_position_uk": "Синтетичний текст judge_position_uk 0",
+"title_uk": "Синтетичний текст title_uk 0",
+"misconduct_uk": "Синтетичний текст misconduct_uk 0",
+"sanction": "Синтетичний текст sanction 0",
+"sanction_uk": "Синтетичний текст sanction_uk 0",
+"summary_uk": "Синтетичний текст summary_uk 0",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 0.0",
+"Синтетичний текст keywords_uk 0.1"
+],
+"kategorii": [
+"обставини не розкрито"
+],
+"url": "https://example.invalid/url/0",
+"doc_url": "https://example.invalid/doc_url/0",
+"lang_name": "Синтетичний текст lang_name 0",
+"source": "Синтетичний текст source 0",
+"note": "Синтетичний текст note 0",
+"anonymized": false,
+"added": "Синтетичний текст added 0",
+"added_run": "Синтетичний текст added_run 0"
+},
+{
+"id": "SYN-d-1",
+"country": "США",
+"jurisdiction": "США, Нью-Йорк",
+"body": "Синтетичний текст body 1",
+"date": "2024-12-18",
+"date_approx": false,
+"number": "Синтетичний текст number 1",
+"kind_uk": "Синтетичний текст kind_uk 1",
+"judge": "Синтетичний текст judge 1",
+"judge_position_uk": "Синтетичний текст judge_position_uk 1",
+"title_uk": "Синтетичний текст title_uk 1",
+"misconduct_uk": "Синтетичний текст misconduct_uk 1",
+"sanction": "Синтетичний текст sanction 1",
+"sanction_uk": "Синтетичний текст sanction_uk 1",
+"summary_uk": "Синтетичний текст summary_uk 1",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 1.0",
+"Синтетичний текст keywords_uk 1.1",
+"Синтетичний текст keywords_uk 1.2"
+],
+"kategorii": [
+"Синтетичний текст kategorii 1.0"
+],
+"url": "https://example.invalid/url/1",
+"doc_url": "https://example.invalid/doc_url/1",
+"lang_name": "Синтетичний текст lang_name 1",
+"source": "Синтетичний текст source 1",
+"note": "",
+"anonymized": false,
+"added": "Синтетичний текст added 1",
+"added_run": "Синтетичний текст added_run 1"
+},
+{
+"id": "SYN-d-2",
+"country": "США",
+"jurisdiction": "США, Нью-Йорк",
+"body": "Синтетичний текст body 2",
+"date": "2025-12-30",
+"date_approx": false,
+"number": "Синтетичний текст number 2",
+"kind_uk": "Синтетичний текст kind_uk 2",
+"judge": "Синтетичний текст judge 2",
+"judge_position_uk": "Синтетичний текст judge_position_uk 2",
+"title_uk": "Синтетичний текст title_uk 2",
+"misconduct_uk": "Синтетичний текст misconduct_uk 2",
+"sanction": "Синтетичний текст sanction 2",
+"sanction_uk": "Синтетичний текст sanction_uk 2",
+"summary_uk": "Синтетичний текст summary_uk 2",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 2.0",
+"Синтетичний текст keywords_uk 2.1",
+"Синтетичний текст keywords_uk 2.2",
+"Синтетичний текст keywords_uk 2.3"
+],
+"kategorii": [
+"Синтетичний текст kategorii 2.0",
+"Синтетичний текст kategorii 2.1",
+"Синтетичний текст kategorii 2.2"
+],
+"url": "https://example.invalid/url/2",
+"doc_url": "https://example.invalid/doc_url/2",
+"lang_name": "Синтетичний текст lang_name 2",
+"source": "Синтетичний текст source 2",
+"note": "",
+"anonymized": false,
+"added": "Синтетичний текст added 2",
+"added_run": "Синтетичний текст added_run 2"
+},
+{
+"id": "SYN-d-3",
+"country": "США",
+"jurisdiction": "США, Каліфорнія",
+"body": "Синтетичний текст body 3",
+"date": "2025-12-18",
+"date_approx": false,
+"number": "Синтетичний текст number 3",
+"kind_uk": "Синтетичний текст kind_uk 3",
+"judge": "Синтетичний текст judge 3",
+"judge_position_uk": "Синтетичний текст judge_position_uk 3",
+"title_uk": "Синтетичний текст title_uk 3",
+"misconduct_uk": "Синтетичний текст misconduct_uk 3",
+"sanction": "Синтетичний текст sanction 3",
+"sanction_uk": "Синтетичний текст sanction_uk 3",
+"summary_uk": "Синтетичний текст summary_uk 3",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 3.0",
+"Синтетичний текст keywords_uk 3.1",
+"Синтетичний текст keywords_uk 3.2",
+"Синтетичний текст keywords_uk 3.3"
+],
+"kategorii": [
+"Синтетичний текст kategorii 3.0",
+"процесуальні порушення, права сторін",
+"Синтетичний текст kategorii 3.2"
+],
+"url": "https://example.invalid/url/3",
+"doc_url": "https://example.invalid/doc_url/3",
+"lang_name": "Синтетичний текст lang_name 3",
+"source": "Синтетичний текст source 3",
+"note": "",
+"anonymized": false,
+"added": "Синтетичний текст added 3",
+"added_run": "Синтетичний текст added_run 3"
+},
+{
+"id": "SYN-d-4",
+"country": "США",
+"jurisdiction": "США, Індіана",
+"body": "Синтетичний текст body 4",
+"date": "2026-11-20",
+"date_approx": false,
+"number": "Синтетичний текст number 4",
+"kind_uk": "Синтетичний текст kind_uk 4",
+"judge": "Синтетичний текст judge 4",
+"judge_position_uk": "Синтетичний текст judge_position_uk 4",
+"title_uk": "Синтетичний текст title_uk 4",
+"misconduct_uk": "Синтетичний текст misconduct_uk 4",
+"sanction": "Синтетичний текст sanction 4",
+"sanction_uk": "Синтетичний текст sanction_uk 4",
+"summary_uk": "Синтетичний текст summary_uk 4",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 4.0",
+"Синтетичний текст keywords_uk 4.1",
+"Синтетичний текст keywords_uk 4.2"
+],
+"kategorii": [
+"позаслужбова поведінка, правопорушення"
+],
+"url": "https://example.invalid/url/4",
+"doc_url": "https://example.invalid/doc_url/4",
+"lang_name": "Синтетичний текст lang_name 4",
+"source": "Синтетичний текст source 4",
+"note": "Синтетичний текст note 4",
+"anonymized": false,
+"added": "Синтетичний текст added 4",
+"added_run": "Синтетичний текст added_run 4"
+},
+{
+"id": "SYN-d-5",
+"country": "США",
+"jurisdiction": "США, Каліфорнія",
+"body": "Синтетичний текст body 5",
+"date": "2026-11-10",
+"date_approx": false,
+"number": "Синтетичний текст number 5",
+"kind_uk": "Синтетичний текст kind_uk 5",
+"judge": "Синтетичний текст judge 5",
+"judge_position_uk": "Синтетичний текст judge_position_uk 5",
+"title_uk": "Синтетичний текст title_uk 5",
+"misconduct_uk": "Синтетичний текст misconduct_uk 5",
+"sanction": "Синтетичний текст sanction 5",
+"sanction_uk": "Синтетичний текст sanction_uk 5",
+"summary_uk": "Синтетичний текст summary_uk 5",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 5.0",
+"Синтетичний текст keywords_uk 5.1",
+"Синтетичний текст keywords_uk 5.2",
+"Синтетичний текст keywords_uk 5.3",
+"Синтетичний текст keywords_uk 5.4"
+],
+"kategorii": [
+"Синтетичний текст kategorii 5.0",
+"Синтетичний текст kategorii 5.1",
+"Синтетичний текст kategorii 5.2"
+],
+"url": "https://example.invalid/url/5",
+"doc_url": "https://example.invalid/doc_url/5",
+"lang_name": "Синтетичний текст lang_name 5",
+"source": "Синтетичний текст source 5",
+"note": "Синтетичний текст note 5",
+"anonymized": false,
+"added": "Синтетичний текст added 5",
+"added_run": "Синтетичний текст added_run 5"
+}
+],
+"meta": {
+"updated": "2026-12-05",
+"since": "2024-01-01",
+"count": 307,
+"last_run": "2026-12-01"
+}
+}
