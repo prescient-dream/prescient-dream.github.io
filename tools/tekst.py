@@ -14,6 +14,10 @@ cj — практика Суду ЄС, файл judex-cj.json.gz (gzip розп�
   sitemap.xml, robots.txt — для пошукових систем.
 Пише лише змінені файли й видаляє з tekst/ сторінки записів, яких більше немає. Лише стандартна бібліотека Python.
 
+З 20.12.2026 (аудит Judex, раунд 5): погодження в meta.vylucheno і meta.vypravleno — лише рядок «власник: погоджено
+ДД.ММ.РРРР [(примітка)]»; порожнє чи false — не погоджено, інше — неоднозначне (відхиляється); meta.vypravleno звіряється з
+полем (pole), старим (bulo) і новим (stalo) значеннями; meta.vylucheno не може називати чинний запис; --test-bez-publikatsii —
+непогоджене лише попередження, а зібране не переноситься у файли сайту.
 З 20.12.2026 (гілка audyt-2-p1; аудит Judex, другий раунд, § 2): збірка йде в тимчасову теку, і файли сайту замінюються лише
 після всіх перевірок — інакше попередній опублікований стан лишається повністю. Перевірки джерел: не порожні, id унікальні,
 жоден запис не зник без переліку meta.vylucheno в самому джерелі, жоден рік, що був, не зник; необов'язкове джерело (vc, cj),
@@ -261,9 +265,35 @@ def poperednia_kopiia(k):
 NEZMINNI = {"k": ("date", "number"), "d": ("date",), "vs": ("d",), "vk": ("d",), "vc": ("date",), "cj": ("d",)}
 
 
+# Формат погодження (з 20.12.2026, аудит Judex, раунд 5): лише рядок «власник: погоджено ДД.ММ.РРРР» з необов'язковою
+# приміткою в дужках. Порожнє, false, null — не погоджено; будь-яке інше значення («ні», «так», true, пробіли з текстом,
+# дата без «власник: погоджено») — неоднозначне й відхиляється завжди, зокрема в тестовому режимі.
+R_POHODZHENO = re.compile(r"^власник: погоджено (\d{2})\.(\d{2})\.(\d{4})(?: \([^()]+\))?$")
+TEST_BEZ_PUBLIKATSII = False      # --test-bez-publikatsii: непогоджене — попередження, файли сайту не замінюються
+POPEREDZHENNIA = []
+
+
+def stan_pohodzhennia(v):
+    """→ «так», «ні» або «неоднозначно»."""
+    if v is None or v is False or (isinstance(v, str) and not v.strip()):
+        return "ні"
+    if isinstance(v, str):
+        m = R_POHODZHENO.match(v.strip())
+        if m:
+            import datetime as dt
+            try:
+                dt.date(int(m[3]), int(m[2]), int(m[1]))
+                return "так"
+            except ValueError:
+                pass
+    return "неоднозначно"
+
+
 def perelik_pohodzhen(x, kliuch, p, k):
-    """meta.vylucheno / meta.vypravleno — масив об'єктів {id, prychyna, pohodzheno[, pole]} з унікальними id
-    (з 20.12.2026, раунд 3): рядок, список рядків, запис без причини чи погодження — помилка."""
+    """meta.vylucheno / meta.vypravleno — масив об'єктів {id, prychyna, pohodzheno[, pole, bulo, stalo]} з унікальними id
+    (з 20.12.2026, раунд 3; формат погодження — раунд 5): рядок, список рядків, запис без причини — помилка; неоднозначне
+    погодження — помилка завжди; непогоджене — помилка, а в тестовому режимі — попередження (публікацію заблоковано).
+    Для vypravleno обов'язкові pole (незмінний реквізит схеми джерела), bulo і stalo — дозвіл звіряється з ними."""
     v = (x.get("meta") or {}).get(kliuch)
     if v in (None, []):
         return {}
@@ -273,10 +303,23 @@ def perelik_pohodzhen(x, kliuch, p, k):
     ids = [str(q.get("id") or "") for q in v]
     if "" in ids or len(set(ids)) != len(ids):
         p.append(f"«{k}»: meta.{kliuch} — порожній чи повторений id")
-    bez = [i for i, q in zip(ids, v) if not q.get("prychyna") or not q.get("pohodzheno")]
-    if bez:
-        p.append(f"«{k}»: meta.{kliuch} без причини чи погодження — {bez[:5]}")
-    return {i: q for i, q in zip(ids, v) if q.get("prychyna") and q.get("pohodzheno")}
+    stany = {i: stan_pohodzhennia(q.get("pohodzheno")) for i, q in zip(ids, v)}
+    bez_prychyny = [i for i, q in zip(ids, v) if not str(q.get("prychyna") or "").strip()]
+    if bez_prychyny:
+        p.append(f"«{k}»: meta.{kliuch} без причини — {bez_prychyny[:5]}")
+    neodn = [i for i, s in stany.items() if s == "неоднозначно"]
+    if neodn:
+        p.append(f"«{k}»: meta.{kliuch} — неоднозначне погодження (допустимо лише «власник: погоджено ДД.ММ.РРРР») — {neodn[:5]}")
+    ni = [i for i, s in stany.items() if s == "ні"]
+    if ni:
+        (POPEREDZHENNIA if TEST_BEZ_PUBLIKATSII else p).append(
+            f"«{k}»: meta.{kliuch} без погодження — {ni[:5]}" + (" (тестовий режим; публікацію заблоковано)" if TEST_BEZ_PUBLIKATSII else ""))
+    if kliuch == "vypravleno":
+        nepovni = [i for i, q in zip(ids, v) if q.get("pole") not in NEZMINNI[k] or "bulo" not in q or "stalo" not in q]
+        if nepovni:
+            p.append(f"«{k}»: meta.vypravleno — потрібні pole (одне з {list(NEZMINNI[k])}), bulo і stalo — {nepovni[:5]}")
+    dozv = {"так"} | ({"ні"} if TEST_BEZ_PUBLIKATSII else set())
+    return {i: q for i, q in zip(ids, v) if str(q.get("prychyna") or "").strip() and stany[i] in dozv}
 
 
 def perevirka_dzherela(k, x, stare):
@@ -300,11 +343,23 @@ def perevirka_dzherela(k, x, stare):
         for r0 in stare.get(arr) or []:          # незмінні реквізити за схемою джерела: дата (й номер) того самого id
             i = str(r0.get(pole) or r0.get("id") or "")
             r1 = nove.get(i)
-            if r1 is None or i in vypr:
+            if r1 is None:
                 continue
             zm = [pp for pp in NEZMINNI[k] if (r0.get(pp) or "") != (r1.get(pp) or "")]
+            q = vypr.get(i)
+            if q:                                # з раунду 5: дозвіл — на конкретне поле, старе й нове значення
+                inshi = [pp for pp in zm if pp != q.get("pole")]
+                if inshi:
+                    p.append(f"«{k}»: змінено незмінний реквізит {inshi} запису {i} поза дозволом meta.vypravleno (поле {q.get('pole')})")
+                pp = q.get("pole")
+                if pp in zm and (str(r0.get(pp) or "") != str(q.get("bulo") or "") or str(r1.get(pp) or "") != str(q.get("stalo") or "")):
+                    p.append(f"«{k}»: meta.vypravleno запису {i} не відповідає зміні поля {pp} (старе чи нове значення інше)")
+                continue
             if zm:
                 p.append(f"«{k}»: змінено незмінний реквізит {zm} запису {i} без meta.vypravleno")
+        protyrichchia = sorted(i for i in dozv if i in nove)
+        if protyrichchia:
+            p.append(f"«{k}»: meta.vylucheno називає чинні записи — {protyrichchia[:5]}")
         per = (x.get("meta") or {}).get("perenapravlennia") or {}   # раунд 3: змінений id з перенаправленням на чинний запис — не втрата
         if not isinstance(per, dict):
             p.append(f"«{k}»: meta.perenapravlennia — не об'єкт «старий id → новий id»")
@@ -982,8 +1037,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dzherela", help="тека з k.json, d.json, vs.json, vk.json (для перевірки без мережі)")
     ap.add_argument("--data-perevirky", default="", help="дата для dani/stan.json (типово — сьогодні; технічне поле)")
+    ap.add_argument("--test-bez-publikatsii", action="store_true",
+                    help="тестовий режим: непогоджені вилучення й виправлення — попередження; зібране не переноситься у файли сайту")
     a = ap.parse_args()
-    global STAGE
+    global STAGE, TEST_BEZ_PUBLIKATSII
+    TEST_BEZ_PUBLIKATSII = a.test_bez_publikatsii
     zamok = open(os.path.join(ROOT, ".git", "judex-tekst.lock") if os.path.isdir(os.path.join(ROOT, ".git"))
                  else os.path.join(tempfile.gettempdir(), "judex-tekst.lock"), "w")
     try:
@@ -1128,6 +1186,11 @@ def main_zbirka(a):
     pd = pd_u_vyhodi()            # персональні дані в сформованих форматах української вкладки — до заміни файлів
     if pd:
         sys.exit(f"Персональні дані в сформованих файлах ({len(pd)}) — сайт не змінено: " + "; ".join(pd[:10]))
+    if POPEREDZHENNIA:
+        print("ПОПЕРЕДЖЕННЯ: " + "; ".join(POPEREDZHENNIA))
+    if TEST_BEZ_PUBLIKATSII:       # технічне блокування публікації: зібране лишається в тимчасовій теці й видаляється
+        print("Тестовий режим: перевірки пройдено, файли сайту не змінено (публікацію заблоковано)")
+        return
     removed = zaminyty()           # усе зібрано й перевірено — лише тепер змінюються файли сайту
     print(f"записів: {counts}; сторінок: {len([p for p in WRITTEN if p.endswith('.html')])}; змінено файлів: {CHANGED}; видалено: {removed}")
 

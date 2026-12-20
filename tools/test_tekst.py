@@ -53,10 +53,10 @@ class Tekst(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     @classmethod
-    def zapusk(cls, dzh, env=None):
+    def zapusk(cls, dzh, env=None, dod=()):
         e = {k: v for k, v in os.environ.items() if not k.startswith("DZHERELA")}
         e.update(env or {})
-        args = [sys.executable, "-I", os.path.join(cls.root, "tools", "tekst.py"), "--data-perevirky", "2026-12-20"]
+        args = [sys.executable, "-I", os.path.join(cls.root, "tools", "tekst.py"), "--data-perevirky", "2026-12-20", *dod]
         if dzh:
             args += ["--dzherela", dzh]
         return subprocess.run(args, capture_output=True, text=True, env=e, timeout=600)
@@ -125,7 +125,7 @@ class Tekst(unittest.TestCase):
     def test_6b_dozvolene_vyluchennia(self):
         def z(x):
             i = x["p"].pop()["i"]
-            x.setdefault("meta", {})["vylucheno"] = [{"id": str(i), "prychyna": "дубль", "pohodzheno": "власник, 20.12.2026"}]
+            x.setdefault("meta", {})["vylucheno"] = [{"id": str(i), "prychyna": "дубль", "pohodzheno": "власник: погоджено 20.12.2026"}]
         r = self.zapusk(self.dzh_zminene("vs", z))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.zapusk(self.dzh)
@@ -141,6 +141,61 @@ class Tekst(unittest.TestCase):
                 if isinstance(v, list) and v and isinstance(v[0], dict):
                     x["meta"]["vylucheno"] = [dict(q, id=str(i)) for q in v]
             self.vidmova(self.dzh_zminene("vs", z), "vylucheno")
+
+    def test_6l_pohodzhennia_neodnoznachni_i_ni(self):
+        """Раунд 5: false, «ні», пробіли, «так», true — не погодження; збірка відмовляє, сайт не змінюється."""
+        for v in (False, "ні", "  ", "так", True, "власник, 20.12.2026", "власник: погоджено 32.12.2026"):
+            def z(x, v=v):
+                i = x["p"].pop()["i"]
+                x.setdefault("meta", {})["vylucheno"] = [{"id": str(i), "prychyna": "дубль", "pohodzheno": v}]
+            with self.subTest(pohodzheno=v):
+                self.vidmova(self.dzh_zminene("vs", z), "vylucheno")
+
+    def test_6m_testovyi_rezhym_ne_publikuie(self):
+        """Раунд 5: у тестовому режимі непогоджене — попередження, але файли сайту не змінюються; неоднозначне — відмова."""
+        def z(x):
+            i = x["p"].pop()["i"]
+            x.setdefault("meta", {})["vylucheno"] = [{"id": str(i), "prychyna": "дубль", "pohodzheno": False}]
+        do = vidbytok(self.root)
+        r = self.zapusk(self.dzh_zminene("vs", z), dod=("--test-bez-publikatsii",))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("публікацію заблоковано", r.stdout)
+        self.assertEqual(vidbytok(self.root), do)
+        def z2(x):
+            i = x["p"].pop()["i"]
+            x.setdefault("meta", {})["vylucheno"] = [{"id": str(i), "prychyna": "дубль", "pohodzheno": "ні"}]
+        r = self.zapusk(self.dzh_zminene("vs", z2), dod=("--test-bez-publikatsii",))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(vidbytok(self.root), do)
+
+    def test_6n_vypravleno_zviriaietsia_z_polem_i_znachenniamy(self):
+        r0 = json.load(open(os.path.join(self.dzh, "k.json"), encoding="utf-8"))["rishennia"][0]
+        i, bulo = str(r0.get("id")), r0.get("date")
+        nova = bulo[:4] + ("-01-01" if bulo[5:] != "01-01" else "-12-31")       # той самий рік — роки не зникають
+        def z(x, bulo_v=bulo, stalo_v=nova, pole="date"):
+            x["rishennia"][0]["date"] = nova
+            x.setdefault("meta", {})["vypravleno"] = [{"id": i, "prychyna": "описка", "pohodzheno": "власник: погоджено 20.12.2026",
+                                                       "pole": pole, "bulo": bulo_v, "stalo": stalo_v}]
+        self.vidmova(self.dzh_zminene("k", lambda x: z(x, stalo_v="2000-01-01")), "не відповідає зміні")
+        self.vidmova(self.dzh_zminene("k", lambda x: z(x, bulo_v="2001-01-01")), "не відповідає зміні")
+        self.vidmova(self.dzh_zminene("k", lambda x: z(x, pole="number")), "поза дозволом")
+        do = vidbytok(self.root)
+        r = self.zapusk(self.dzh_zminene("k", z))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        # повернення до вихідного стану — теж лише з погодженим виправленням (nova → bulo)
+        def nazad(x):
+            x.setdefault("meta", {})["vypravleno"] = [{"id": i, "prychyna": "повернення", "pohodzheno": "власник: погоджено 20.12.2026",
+                                                       "pole": "date", "bulo": nova, "stalo": bulo}]
+        r = self.zapusk(self.dzh_zminene("k", nazad))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.zapusk(self.dzh)
+        self.assertEqual(vidbytok(self.root), do)
+
+    def test_6o_vylucheno_nazyvaie_chynnyi_zapys(self):
+        def z(x):
+            i = x["p"][0]["i"]
+            x.setdefault("meta", {})["vylucheno"] = [{"id": str(i), "prychyna": "дубль", "pohodzheno": "власник: погоджено 20.12.2026"}]
+        self.vidmova(self.dzh_zminene("vs", z), "чинні записи")
 
     def test_6e_inshyi_reikvizyt_toho_zh_id(self):
         def z(x):
