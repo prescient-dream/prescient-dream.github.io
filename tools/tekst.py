@@ -14,10 +14,18 @@ cj — практика Суду ЄС, файл judex-cj.json.gz (gzip розп�
   sitemap.xml, robots.txt — для пошукових систем.
 Пише лише змінені файли й видаляє з tekst/ сторінки записів, яких більше немає. Лише стандартна бібліотека Python.
 
+З 20.12.2026 (гілка audyt-2-p1; аудит Judex, другий раунд, § 2): збірка йде в тимчасову теку, і файли сайту замінюються лише
+після всіх перевірок — інакше попередній опублікований стан лишається повністю. Перевірки джерел: не порожні, id унікальні,
+жоден запис не зник без переліку meta.vylucheno в самому джерелі, жоден рік, що був, не зник; необов'язкове джерело (vc, cj),
+порожнє чи недоступне, — лишається попередня копія, а стан і вік останньої доброї копії — у dani/stan.json. Токен DZHERELA_TOKEN
+надсилається лише хостам із DZHERELA_TOKEN_HOSTY (типово — хости GitHub) і знімається при переспрямуванні на інший хост.
+Одночасний запуск у тій самій теці — помилка (блокування). Старі адреси українських записів (ua/perenapravlennia.json) —
+статичні сторінки-перенаправлення tekst/ua/r/<стара адреса>.html.
+
   DZHERELA='{"k":"https://…",…}' python3 tools/tekst.py
   python3 tools/tekst.py --dzherela <тека з k.json d.json vs.json vk.json [vc.json] [cj.json або cj.json.gz]>   (перевірка без мережі)
 """
-import argparse, csv, gzip, hashlib, html, io, json, os, re, sys, urllib.request
+import argparse, csv, fcntl, gzip, hashlib, html, io, json, os, re, shutil, sys, tempfile, urllib.error, urllib.parse, urllib.request
 from collections import defaultdict, Counter
 
 SITE = "https://prescient-dream.github.io"
@@ -70,11 +78,11 @@ def get(src, key, opt=False):
             return None
         sys.exit("Не задано адреси джерел (змінна DZHERELA; в автоматизації — секрет репозиторію DZHERELA)")
     hdr = {"User-Agent": "case-law-all-in-one/tekst"}
-    if os.environ.get("DZHERELA_TOKEN"):   # для закритих сховищ: токен лише на читання (секрет DZHERELA_TOKEN)
-        hdr["Authorization"] = "Bearer " + os.environ["DZHERELA_TOKEN"]
+    if os.environ.get("DZHERELA_TOKEN") and dozvolena_adresa_tokena(urls[key]):
+        hdr["Authorization"] = "Bearer " + os.environ["DZHERELA_TOKEN"]   # токен лише на читання, лише HTTPS і лише своїм хостам
     req = urllib.request.Request(urls[key], headers=hdr)
     try:
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with OPENER.open(req, timeout=300) as r:
             return json.loads(rozpakuvaty(r.read()).decode("utf-8"))
     except Exception as e:     # без адреси джерела в повідомленні: журнал автоматизації публічний
         if opt:
@@ -83,23 +91,236 @@ def get(src, key, opt=False):
         sys.exit(f"Не вдалося завантажити дані «{key}»: {type(e).__name__}")
 
 
+def token_hosty():
+    h = os.environ.get("DZHERELA_TOKEN_HOSTY") or "raw.githubusercontent.com,api.github.com,github.com,objects.githubusercontent.com"
+    return {x.strip().lower() for x in h.split(",") if x.strip()}
+
+
+def dozvolena_adresa_tokena(url):
+    """Токен — лише для адрес HTTPS на затверджених хостах (DZHERELA_TOKEN_HOSTY) і лише для читання даних джерел (GET)."""
+    u = urllib.parse.urlsplit(url)
+    return u.scheme == "https" and (u.hostname or "").lower() in token_hosty()
+
+
+class BezTokenaNaInshyiKhost(urllib.request.HTTPRedirectHandler):
+    """Переспрямування на інший хост — без заголовка Authorization (urllib типово переносить його);
+    з HTTPS на HTTP — заборонено (зниження захисту), з 20.12.2026 (раунд 3)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(req.full_url).scheme == "https" and urllib.parse.urlsplit(newurl).scheme != "https":
+            raise urllib.error.HTTPError(req.full_url, code, "переспрямування з HTTPS на незахищену адресу заборонено", headers, fp)
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
+            for k in list(new.headers):
+                if k.lower() == "authorization":
+                    del new.headers[k]
+            new.unredirected_hdrs.pop("Authorization", None)
+        return new
+
+
+OPENER = urllib.request.build_opener(BezTokenaNaInshyiKhost)
+
+
 # ---------------- запис файлів ----------------
-WRITTEN = set()
+# Файли пишуться в тимчасову теку STAGE; у ROOT вони потрапляють лише в zaminyty() після всіх перевірок.
+WRITTEN = set()          # шляхи в ROOT (нормалізовані), які має містити новий стан
 CHANGED = 0
+STAGE = None
 
 
 def write(rel, text):
     global CHANGED
     p = os.path.join(ROOT, rel)
     WRITTEN.add(os.path.normpath(p))
-    os.makedirs(os.path.dirname(p), exist_ok=True)
+    q = os.path.join(STAGE, rel)
+    os.makedirs(os.path.dirname(q), exist_ok=True)
+    with open(q, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
             if f.read() == text:
                 return
-    with open(p, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
     CHANGED += 1
+
+
+def zaminyty():
+    """Перенести зібране з STAGE у ROOT: змінені файли — заміною (os.replace), застарілі в dani/ і tekst/ — видалити.
+    З 20.12.2026 (раунд 3): перед першою зміною — резервна копія кожного файла, що змінюється чи видаляється; будь-яка
+    помилка посеред заміни (диск, права, переривання) відновлює весь попередній стан, і лише тоді помилка йде далі.
+    Пофайлова заміна не атомарна для теки в цілому: від аварійного вимкнення машини захищає окремий коміт у робочому процесі."""
+    zminy = []
+    for p in sorted(WRITTEN):
+        q = os.path.join(STAGE, os.path.relpath(p, ROOT))
+        if not (os.path.exists(p) and open(p, "rb").read() == open(q, "rb").read()):
+            zminy.append(("замінити", p, q))
+    for dp, dn, fn in [*os.walk(OUT), *os.walk(os.path.join(ROOT, "dani"))]:
+        for f in fn:
+            p = os.path.normpath(os.path.join(dp, f))
+            if p not in WRITTEN:
+                zminy.append(("видалити", p, None))
+    rez = tempfile.mkdtemp(prefix="judex-rezerv-")
+    zroblene = []
+    zbii_pislia = int(os.environ.get("JUDEX_TEST_ZBII_ZAMINY") or 0)   # лише для тестів: штучна помилка після N замін
+    try:
+        for n, (dia, p, q) in enumerate(zminy, 1):
+            kopiia = os.path.join(rez, os.path.relpath(p, ROOT)) if os.path.exists(p) else None
+            if kopiia:
+                os.makedirs(os.path.dirname(kopiia), exist_ok=True)
+                shutil.copy2(p, kopiia)
+            zroblene.append((p, kopiia))
+            if dia == "замінити":
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                shutil.copyfile(q, p + ".novyi")
+                os.replace(p + ".novyi", p)
+            else:
+                os.remove(p)
+            if zbii_pislia and n >= zbii_pislia:
+                raise OSError("штучна помилка заміни (JUDEX_TEST_ZBII_ZAMINY)")
+    except BaseException:
+        for p, kopiia in reversed(zroblene):
+            if kopiia:
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                shutil.copy2(kopiia, p)
+            elif os.path.exists(p):
+                os.remove(p)
+            if os.path.exists(p + ".novyi"):
+                os.remove(p + ".novyi")
+        shutil.rmtree(rez, ignore_errors=True)
+        raise
+    shutil.rmtree(rez, ignore_errors=True)
+    return sum(1 for d, _, _ in zminy if d == "видалити")
+
+
+# ---------------- персональні дані в сформованих файлах ----------------
+_U, _L = "А-ЯІЇЄҐ", "а-яіїєґ'’ʼ"
+PD_RX = (
+    ("суддя Прізвище І.Б.", re.compile(rf"\bсудд\w*\s+(?:[{_U}][{_L}]+\s+){{0,6}}?(?P<s>[{_U}][{_L}]{{2,}}(?:-[{_U}][{_L}]+)?)\s+[{_U}]\.\s?[{_U}]\.(?!\s?[{_U}]\.)")),
+    ("суддя І.Б. Прізвище", re.compile(rf"\bсудд\w*\s+(?:[{_U}][{_L}]+\s+){{0,6}}?[{_U}]\.\s?[{_U}]\.\s?(?P<s>[{_U}][{_L}]{{2,}})")),
+    ("Прізвище Ім'я По батькові", re.compile(rf"(?<![{_U}{_L}])(?P<s>[{_U}][{_L}]+)\s+[{_U}][{_L}]+\s+[{_U}][{_L}]+(?:ович|евич|йович|івна|ївна|овна|евна)\b")),
+)
+PD_INSTYT = re.compile(r"(?i)суд|рад|палат|област|район|міськ|окруж|апеляц|верхов|київ|харків|одес|львів|дніпр|велик")
+
+
+def pd_u_vyhodi():
+    """Сформовані файли української вкладки (сторінки tekst/ua/, CSV, сторінки перенаправлень, ua/dani.json):
+    шаблони імен суддів поза знеособленою формою; діагностика — файл і тип збігу, без фрагмента (раунд 3)."""
+    out = []
+    for p in sorted(WRITTEN):
+        rel = os.path.relpath(p, ROOT)
+        if not (rel.startswith(os.path.join("tekst", "ua")) or ("ua" in os.path.basename(rel) and rel.startswith(os.path.join("dani", "csv")))):
+            continue
+        t = html.unescape(re.sub(r"<[^>]+>", " ", open(os.path.join(STAGE, rel), encoding="utf-8").read()))
+        for typ, rx in PD_RX:
+            if any(not PD_INSTYT.search(m["s"]) for m in rx.finditer(t)):
+                out.append(f"{rel}: {typ}")
+    return out
+
+
+# ---------------- перевірка джерел ----------------
+ID_POLE = {"k": ("rishennia", "id"), "d": ("rishennia", "id"), "vs": ("p", "i"), "vk": ("p", "i"),
+           "vc": ("vysnovky", "id"), "cj": ("rishennia", "id")}
+
+
+class PoperedniaKopiia(Exception):
+    """Попередня копія на сайті пошкоджена чи неповна — з нею не можна порівняти нові дані."""
+
+
+def chytaty_json(p):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise PoperedniaKopiia(f"{os.path.relpath(p, ROOT)}: {type(e).__name__}") from None
+
+
+def roky_z_indeksu(teka):
+    """Річні файли за index.json; рік з індексу без файла — помилка (з 20.12.2026: раніше мовчки пропускався)."""
+    ix = os.path.join(ROOT, "dani", teka, "index.json")
+    if not os.path.exists(ix):
+        return None
+    out = []
+    for y in chytaty_json(ix).get("roky", []):
+        f = os.path.join(ROOT, "dani", teka, f"{y}.json")
+        if not os.path.exists(f):
+            raise PoperedniaKopiia(f"dani/{teka}/{y}.json є в індексі, але файла немає")
+        out += chytaty_json(f).get("p", [])
+    return out
+
+
+def poperednia_kopiia(k):
+    p = os.path.join(ROOT, "dani", f"{k}.json")
+    if k == "vk":
+        roky = roky_z_indeksu("vk")
+        return None if roky is None else {"p": roky}
+    if not os.path.exists(p):
+        return None
+    x = chytaty_json(p)
+    if k == "cj":
+        x["rishennia"] = x.get("rishennia", []) + (roky_z_indeksu("cj") or [])
+    return x
+
+
+NEZMINNI = {"k": ("date", "number"), "d": ("date",), "vs": ("d",), "vk": ("d",), "vc": ("date",), "cj": ("d",)}
+
+
+def perelik_pohodzhen(x, kliuch, p, k):
+    """meta.vylucheno / meta.vypravleno — масив об'єктів {id, prychyna, pohodzheno[, pole]} з унікальними id
+    (з 20.12.2026, раунд 3): рядок, список рядків, запис без причини чи погодження — помилка."""
+    v = (x.get("meta") or {}).get(kliuch)
+    if v in (None, []):
+        return {}
+    if not isinstance(v, list) or not all(isinstance(q, dict) for q in v):
+        p.append(f"«{k}»: meta.{kliuch} має бути масивом об'єктів {{id, prychyna, pohodzheno}}")
+        return {}
+    ids = [str(q.get("id") or "") for q in v]
+    if "" in ids or len(set(ids)) != len(ids):
+        p.append(f"«{k}»: meta.{kliuch} — порожній чи повторений id")
+    bez = [i for i, q in zip(ids, v) if not q.get("prychyna") or not q.get("pohodzheno")]
+    if bez:
+        p.append(f"«{k}»: meta.{kliuch} без причини чи погодження — {bez[:5]}")
+    return {i: q for i, q in zip(ids, v) if q.get("prychyna") and q.get("pohodzheno")}
+
+
+def perevirka_dzherela(k, x, stare):
+    """Причини відмовитися від нових даних джерела k (порожній список — гаразд)."""
+    arr, pole = ID_POLE[k]
+    recs = (x or {}).get(arr) or []
+    if not recs:
+        return [f"порожні дані «{k}»"]
+    p = []
+    ids = [str(r.get(pole) or r.get("id") or "") for r in recs]
+    if "" in ids:
+        p.append(f"«{k}»: запис без id")
+    dubli = [i for i, n in Counter(ids).items() if n > 1 and i]
+    if dubli:
+        p.append(f"«{k}»: повтор id {dubli[:5]}")
+    if stare:
+        sids = {str(r.get(pole) or r.get("id") or "") for r in stare.get(arr) or []}
+        dozv = perelik_pohodzhen(x, "vylucheno", p, k)
+        vypr = perelik_pohodzhen(x, "vypravleno", p, k)
+        nove = {str(r.get(pole) or r.get("id") or ""): r for r in recs}
+        for r0 in stare.get(arr) or []:          # незмінні реквізити за схемою джерела: дата (й номер) того самого id
+            i = str(r0.get(pole) or r0.get("id") or "")
+            r1 = nove.get(i)
+            if r1 is None or i in vypr:
+                continue
+            zm = [pp for pp in NEZMINNI[k] if (r0.get(pp) or "") != (r1.get(pp) or "")]
+            if zm:
+                p.append(f"«{k}»: змінено незмінний реквізит {zm} запису {i} без meta.vypravleno")
+        per = (x.get("meta") or {}).get("perenapravlennia") or {}   # раунд 3: змінений id з перенаправленням на чинний запис — не втрата
+        if not isinstance(per, dict):
+            p.append(f"«{k}»: meta.perenapravlennia — не об'єкт «старий id → новий id»")
+            per = {}
+        bez_tsili = sorted(st for st, nv in per.items() if str(nv) not in set(ids))
+        if bez_tsili:
+            p.append(f"«{k}»: перенаправлення на відсутній запис — {len(bez_tsili)}, напр. {bez_tsili[:5]}")
+        znyk = sorted(sids - set(ids) - set(dozv) - set(per) - {""})
+        if znyk:
+            p.append(f"«{k}»: зникли записи без meta.vylucheno — {len(znyk)}, напр. {znyk[:5]}")
+        rik = lambda r: str(r.get("d") or r.get("date") or "")[:4]
+        roky_buly = {rik(r) for r in stare.get(arr) or []} - {""}
+        roky_ie = {rik(r) for r in recs}
+        if roky_buly - roky_ie:
+            p.append(f"«{k}»: зникли роки {sorted(roky_buly - roky_ie)}")
+    return p
 
 
 CSS = ("body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:0 auto;padding:16px;color:#111}"
@@ -400,17 +621,44 @@ def tab_ua(d):
         if r.get("vp"):
             x = by.get(r["vp"], {}); out.append(f"постанова ВП ВС № {x.get('n','')} від {fmt(x.get('d'))}" + (f" — рішення ВРП {x['dv']}" if x.get("dv") else ""))
         if r.get("dpx"): out.append(f"рішення Дисциплінарної палати № {rid(r['dpx'])}")
+        if r.get("dod"):
+            x = by.get(r["dod"], {}); out.append(f"додаткова до постанови ВП ВС № {x.get('n','')} від {fmt(x.get('d'))}")
+        for i in r.get("zg") or []:
+            out.append(f"згадано (не переглядається): {'рішення ВРП' if i.startswith('ВРП') else 'рішення Дисциплінарної палати'} № {rid(i)}")
         for i in r.get("vpx") or []:
             x = by.get(i, {}); out.append(f"постанова ВП ВС № {x.get('n','')} від {fmt(x.get('d'))}")
         return "\n".join(out) + ("\n(встановлено автоматично за номером рішення в назві чи тексті)" if out else "")
 
+    STJD = {"реєстр": " (за реєстром стягнень ВРП на data.gov.ua; у тексті рішення стягнення не знайдено)",
+            "успадковано": " (рішення палати залишено без змін — стягнення з рішення палати за назвою, не звірено за особами)",
+            "текст рішення ДП": " (вид — з тексту рішення палати щодо суддів, рішення щодо яких залишено без змін)",
+            "текст рішення ВРП": " (вид — з тексту рішення ВРП, яким змінено стягнення)",
+            "тексти рішень ДП і ВРП": " (вид — з текстів рішень палати й ВРП за результатами перегляду щодо кожного судді)"}
+    PTD = {"текст": "за текстом постанови", "реєстр": "за реєстром постанов — не звірено з текстом", "попередній файл": "за попередньою перевіркою тексту"}
+    KV_GR = [("kv", "Підстава відкриття справи", ""), ("kvz", "Згадано в мотивуванні", " (не означає «встановлено»; потребує звірки)"),
+             ("kvn", "Ознак не встановлено або справу не відкривали", ""), ("kvr", "За реєстром, стадію не встановлено", " (текст рішення не опрацьовано)")]
+
+    def kvalif(r):
+        return "\n".join(f"{h}: " + "; ".join((lambda k: k + (" — " + kvs[k] if kvs.get(k) else ""))(x.replace(" ч. 1 ст. 106", ""))
+                                              for x in r[pole]) + n for pole, h, n in KV_GR if r.get(pole))
+    PT = {"по суті": "перегляд рішення ВРП по суті", "процесуальна": "процесуальна (повернення, відмова у відкритті, перегляд ухвали)",
+          "додаткова": "додаткова постанова (судові витрати тощо)", "кадрова": "кадровий спір (звільнення, подання, призначення)"}
+
+    def osoby(r):
+        return "\n".join(f"{x.get('o')} — {x.get('diia')}" + (f": {x['stj']}" if x.get("stj") else "")
+                         + (f" (позбавлення доплат: {x['doplaty']})" if x.get("doplaty") and x["doplaty"] != "так" else "")
+                         for x in r.get("osoby") or [])
+
     def fields(r):
         return [("Орган", org.get(r["o"], r["o"])), ("Дата", fmt(r.get("d"))), ("Номер", r.get("n")), ("Провадження", r.get("pr")),
-                ("Суд", r.get("s")), ("Результат", "; ".join([r.get("rs", "") + (" (щодо інших суддів — відмовлено у притягненні)" if r.get("zm") else "")] + [x for x in r.get("rz") or [] if x not in r.get("rs", "") and x not in ("притягнуто", "відмовлено у притягненні", "залишено без змін", "скасовано", "змінено", "рішення залишено без змін", "рішення скасовано")]).strip("; ")),
-                ("Короткий зміст", r.get("rez")), ("Стягнення", "; ".join(r.get("stj") or [])),
+                ("Тип постанови", (PT.get(r.get("pt"), r.get("pt") or "не визначено") + (" — " + PTD.get(r.get("ptd"), r.get("ptd")) if r.get("ptd") else "")) if r["o"] == "ВП ВС" else ""),
+                ("Предмет оскарження", f"рішення {r.get('pred_org') or 'ВРП'} № {r['pred']}" + (f" — {r['predu']}" if r.get("predu") else "") if r.get("pred") else ""),
+                ("Суд", r.get("s")), ("Результат", "; ".join([r.get("rs", "") + (" (щодо інших суддів — відмовлено у притягненні)" if r.get("zm") and not r.get("rs", "").startswith("змішане") else "")] + [x for x in r.get("rz") or [] if x not in r.get("rs", "") and x not in ("притягнуто", "відмовлено у притягненні", "залишено без змін", "скасовано", "змінено", "рішення залишено без змін", "рішення скасовано")]).strip("; ")),
+                ("Результати щодо суддів", osoby(r)),
+                ("Джерело результату перегляду", {"текст рішення ВРП": "текст рішення ВРП щодо кожного судді", "назва рішення ВРП": "назва рішення ВРП"}.get(r.get("rpd"), "") if r["o"] == "ВРП" else ""),
+                ("Короткий зміст", r.get("rez")), ("Стягнення", "; ".join(r.get("stj") or []) + (STJD.get(r.get("stjd"), "") if r.get("stj") else "")),
                 ("Ключові позиції", "\n".join("— " + x for x in r.get("poz") or [])),
-                ("Кваліфікація (ч. 1 ст. 106 Закону «Про судоустрій і статус суддів»)", "; ".join(
-                    (lambda k: k + (" — " + kvs[k] if kvs.get(k) else ""))(x.replace(" ч. 1 ст. 106", "")) for x in r.get("kv") or [])),
+                ("Кваліфікація (ч. 1 ст. 106 Закону «Про судоустрій і статус суддів»)", kvalif(r)),
                 ("Теми", " · ".join(temy.get(t, t) for t in r.get("tm") or [])),
                 ("Історія справи" + (" (повторний розгляд після скасування ВП ВС)" if r.get("povt") else ""), "\n".join(
                     f"{i + 1}) {sh.get(by[x]['o'], by[x]['o'])}, {fmt(by[x].get('d'))} № {by[x].get('n','')} — {by[x].get('rs','')}" + (" (це рішення)" if x == r["id"] else "")
@@ -430,12 +678,16 @@ def tab_ua(d):
     return dict(
         key="ua", hash="ua", name="Українська дисциплінарна практика щодо суддів (Дисциплінарні палати, ВРП, Велика Палата ВС)", unit="рішень",
         about="Рішення Дисциплінарних палат Вищої ради правосуддя по суті, рішення ВРП за скаргами на них і постанови Великої Палати Верховного Суду в дисциплінарних справах суддів, з ланцюжками перегляду. Суддів названо першою літерою прізвища.",
-        freq="постанови ВП ВС — у вівторок, четвер і суботу; рішення ДП і ВРП — щовівторка з відкритих даних ВРП (із затримкою 1–2 місяці)", updated=meta.get("onovleno", ""),
+        freq="постанови ВП ВС — у вівторок, четвер і суботу; рішення ДП і ВРП — щовівторка з відкритих даних ВРП (із затримкою 1–2 місяці)"
+             + ("; останні акти: " + "; ".join(f"{sh.get(o, o)} — {fmt(d)}" for o, d in (meta.get("ostannii_akt") or {}).items() if d) if meta.get("ostannii_akt") else "")
+             + ("; відомі прогалини: " + "; ".join(f"{p.get('data')} — {p.get('opys')}" for p in meta.get("prohalyny") or []) if meta.get("prohalyny") else ""),
+        updated=meta.get("onovleno", ""),
         recs=recs, id=lambda r: r["id"], date=lambda r: r.get("d", ""), title=lambda r: r.get("t", ""),
         line=lambda r: f"{sh.get(r['o'], r['o'])} № {r.get('n','')} — {r.get('rs') or '; '.join(r.get('rz') or [])}" + (f"; {', '.join(r['stj'])}" if r.get("stj") else ""),
         facets=[("orhan", "Орган", lambda r: [org.get(r["o"], r["o"])]),
                 ("vyd", "Вид рішення", lambda r: [r.get("v", "")]),
-                ("kvalifikatsiia", "Кваліфікація (ч. 1 ст. 106 Закону)", lambda r: r.get("kv") or []),
+                ("typ", "Тип постанови ВП ВС", lambda r: [PT.get(r.get("pt"), r.get("pt") or "не визначено")] if r["o"] == "ВП ВС" else []),
+                ("kvalifikatsiia", "Підстава відкриття (ч. 1 ст. 106 Закону)", lambda r: r.get("kv") or []),
                 ("tema", "Тема", lambda r: [temy.get(t, t) for t in r.get("tm") or []])],
         fields=fields, links=links, cite=cite,
         note="Знеособлено: суддю названо першою літерою прізвища; імен скаржників немає. Ланцюжки встановлено автоматично. Чинний текст — на hcj.gov.ua і в ЄДРСР.",
@@ -454,7 +706,15 @@ POLIA = [
         ("zm", "1 — змішане рішення палати: частину суддів притягнуто, щодо інших відмовлено у притягненні (з 20.12.2026)"),
         ("dv", "для ВП ВС: що сталося з рішенням ВРП — без змін, скасовано, скасовано частково, ухвалу без змін, ухвалу скасовано"),
         ("stj", "дисциплінарні стягнення з резолютивної частини (список)"),
-        ("kv", "кваліфікація: пункти ч. 1 ст. 106 Закону «Про судоустрій і статус суддів», за якими відкривалася справа, напр. «п. 1 «а» ч. 1 ст. 106»; короткий зміст пунктів — meta.kvalifikatsii"),
+        ("stjd", "звідки вид стягнення: «текст» — резолютивна частина самого рішення; «текст рішення ДП» / «текст рішення ВРП» / «тексти рішень ДП і ВРП» — для ВРП за результатами перегляду щодо кожного судді; «реєстр» — лише набір «Притягнення до дисциплінарної відповідальності» (data.gov.ua); «успадковано» — за назвою: ВРП залишила без змін рішення палати з одним видом стягнення"),
+        ("rpd", "для ВРП: звідки результат перегляду — «текст рішення ВРП» (щодо кожного судді) чи «назва рішення ВРП»"),
+        ("osoby", "результати щодо кожного судді в межах акта: [{o: «суддя N», diia, stj, doplaty}] (без імен; для ВРП — номер судді з рішення палати)"),
+        ("kvz", "пункти ч. 1 ст. 106, згадані в мотивуванні (не означає «встановлено»)"), ("kvn", "пункти, щодо яких орган ознак не встановив чи справу не відкривав"),
+        ("kvr", "пункти з реєстру, стадію не встановлено (текст рішення не опрацьовано)"), ("kvd", "«відкриття», якщо kv підтверджено текстом"),
+        ("pt", "для ВП ВС: тип постанови — по суті, процесуальна, додаткова, кадрова; ptd — звідки (текст, реєстр, попередній файл)"),
+        ("pred", "для ВП ВС: номер оскарженого акта з позовних вимог; pred_org — ВРП чи ВРЮ; predu — сторінка акта на hcj.gov.ua"), ("zg", "для ВП ВС: рішення вкладки, лише згадані в постанові (не переглядаються)"),
+        ("dod", "для додаткової постанови ВП ВС: основна постанова"),
+        ("kv", "підстава відкриття, підтверджена текстом рішення: пункти ч. 1 ст. 106 Закону «Про судоустрій і статус суддів», напр. «п. 1 «а» ч. 1 ст. 106»; короткий зміст пунктів — meta.kvalifikatsii"),
         ("tm", "коди тем; назви — meta.temy"), ("rez", "короткий зміст рішення"), ("poz", "ключові позиції ВП ВС з номерами пунктів (для постанов)"),
         ("hcj", "сторінка рішення на hcj.gov.ua"), ("hcjf", "файл тексту рішення на hcj.gov.ua"), ("edrsr", "постанова ВП ВС у ЄДРСР"),
         ("od", "окремі думки — файли на hcj.gov.ua (список)"),
@@ -577,6 +837,41 @@ def polia_page(csvs):
          [("Текстова версія", "tekst/"), ("Дані: CSV і опис полів", None)], "CSV для Excel і опис полів JSON ресурсу Judex")
 
 
+# ---------------- старі адреси української вкладки ----------------
+PERENAPR = set()
+
+
+def perenapravlennia_ua():
+    """ua/perenapravlennia.json → tekst/ua/r/<стара адреса>.html: сторінка-перенаправлення на чинний запис з поясненням
+    (noindex, без sitemap). Ціль має бути на вкладці — інакше помилка, і сайт не змінюється."""
+    p = os.path.join(ROOT, "ua", "perenapravlennia.json")
+    if not os.path.exists(p):
+        return
+    per = json.load(open(p, encoding="utf-8")).get("perenapravlennia", {})
+    ids = {r["id"] for r in json.load(open(os.path.join(ROOT, "ua", "dani.json"), encoding="utf-8")).get("rishennia", [])}
+    pysaty_perenapravlennia("ua", per, ids)
+
+
+def pysaty_perenapravlennia(key, per, ids):
+    """Сторінки-перенаправлення tekst/<вкладка>/r/<стара адреса>.html (раунд 3: і для вкладки d — meta.perenapravlennia
+    джерела, напр. записи US-JCR, переведені на код органу). per: {старий id: {"do": новий, "prychyna": …} або новий id}."""
+    for old, v in sorted(per.items()):
+        v = v if isinstance(v, dict) else {"do": v, "prychyna": "запис переведено на код органу, що ухвалив рішення"}
+        if v.get("do") not in ids:
+            sys.exit(f"Перенаправлення {old} → {v.get('do')}: цілі немає на вкладці — сайт не змінено")
+        if old in ids:
+            sys.exit(f"Перенаправлення {old}: запис усе ще активний — сайт не змінено")
+        rel, cil = f"tekst/{key}/r/{slug(old)}.html", f"/tekst/{key}/r/{slug(v['do'])}.html"
+        write(rel, f"""<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url={E(cil)}"><link rel="canonical" href="{SITE}{E(cil)}">
+<title>Запис перенесено — Judex</title><link rel="stylesheet" href="/tekst/s.css"></head><body>
+<p>Запис «{E(old)}» перенесено: <a href="{E(cil)}">{E(v['do'])}</a>.</p><p class="m">Причина: {E(v.get('prychyna', ''))}</p>
+</body></html>
+""")
+        PERENAPR.add(os.path.normpath(os.path.join(ROOT, rel)))
+
+
 # ---------------- побудова ----------------
 MONTHS = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"]
 
@@ -686,11 +981,50 @@ def build_tab(T):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dzherela", help="тека з k.json, d.json, vs.json, vk.json (для перевірки без мережі)")
+    ap.add_argument("--data-perevirky", default="", help="дата для dani/stan.json (типово — сьогодні; технічне поле)")
     a = ap.parse_args()
+    global STAGE
+    zamok = open(os.path.join(ROOT, ".git", "judex-tekst.lock") if os.path.isdir(os.path.join(ROOT, ".git"))
+                 else os.path.join(tempfile.gettempdir(), "judex-tekst.lock"), "w")
+    try:
+        fcntl.flock(zamok, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("Інше оновлення текстової версії вже триває в цій теці — нічого не змінюю")
+    STAGE = tempfile.mkdtemp(prefix="judex-zbirka-")
+    try:
+        main_zbirka(a)
+    finally:
+        shutil.rmtree(STAGE, ignore_errors=True)
+
+
+def main_zbirka(a):
+    import datetime as dt
+    perevirka = a.data_perevirky or dt.date.today().isoformat()
+    stan0 = {}
+    sp = os.path.join(ROOT, "dani", "stan.json")
+    if os.path.exists(sp):
+        try:
+            stan0 = json.load(open(sp, encoding="utf-8")).get("dzherela", {})
+        except ValueError:
+            stan0 = {}
+    stan = {}
     raw = {k: get(a.dzherela, k) for k in KEYS}
-    for k, n in (("k", "rishennia"), ("d", "rishennia"), ("vs", "p"), ("vk", "p")):
-        if not raw[k].get(n):
-            sys.exit(f"Порожні дані «{k}» — нічого не змінюю")
+    problemy = []
+    poperedni = {}
+    for k in KEYS + OPT:
+        try:
+            poperedni[k] = poperednia_kopiia(k)
+        except PoperedniaKopiia as e:
+            problemy.append(f"попередня копія «{k}» пошкоджена чи неповна ({e})")
+    if problemy:
+        sys.exit("Попередня версія сайту не читається повністю — нові дані не з чим звірити, сайт не змінено: " + "; ".join(problemy))
+    for k in KEYS:
+        problemy += perevirka_dzherela(k, raw[k], poperedni[k])
+    if problemy:
+        sys.exit("Дані джерел не пройшли перевірку — сайт не змінено, лишається попередня версія: " + "; ".join(problemy))
+    for k in KEYS:
+        m = raw[k].get("meta") or {}
+        stan[k] = {"stan": "оновлено", "dani_vid": m.get("onovleno") or m.get("updated") or "", "ostannia_dobra": perevirka}
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     for k in KEYS:                 # службові відомості джерел (адреси репозиторіїв) у копію не переносити
         (raw[k].get("meta") or {}).pop("repo", None)
@@ -700,6 +1034,13 @@ def main():
         x = get(a.dzherela, k, opt=True)
         prev = os.path.join(ROOT, "dani", f"{k}.json")
         if x is not None:
+            pr = perevirka_dzherela(k, x, poperedni[k])
+            if pr:                 # порожнє чи неповне необов'язкове джерело — як недоступне: попередня копія
+                print(f"::warning::Джерело «{k}» не пройшло перевірку ({'; '.join(pr)}) — лишаю попередню копію")
+                x = None
+        if x is not None:
+            stan[k] = {"stan": "оновлено", "ostannia_dobra": perevirka,
+                       "dani_vid": (x.get("meta") or {}).get("updated") or (x.get("meta") or {}).get("onovleno") or ""}
             m = x.get("meta", {})
             print(f"Джерело «{k}»: завантажено ({m.get('count', m.get('rishen', '?'))} записів, оновлено {m.get('updated', m.get('onovleno', '?'))})")
         elif not a.dzherela and not json.loads(os.environ.get("DZHERELA") or "{}").get(k):
@@ -710,6 +1051,12 @@ def main():
             x = json.load(open(prev, encoding="utf-8"))
             if k == "cj":          # архів попередніх років — окремими файлами
                 x["rishennia"] = x.get("rishennia", []) + cj_arkhiv()
+            s0 = stan0.get(k) or {}
+            # перший запуск без історії стану — вік попередньої копії невідомий (раунд 3)
+            stan[k] = {"stan": "попередня копія", "ostannia_dobra": s0.get("ostannia_dobra") or "вік невідомий",
+                       "dani_vid": s0.get("dani_vid", "")}
+        elif x is None:
+            stan[k] = {"stan": "немає даних"}
         if x is not None:
             (x.get("meta") or {}).pop("repo", None)
             if k == "cj":
@@ -722,7 +1069,7 @@ def main():
         roky[(x.get("d") or "")[:4] or "bez-daty"].append(x)
     for y, lst in roky.items():
         write(f"dani/vk/{y}.json", dump({"p": lst}))
-    write("dani/vk/index.json", dump({"roky": sorted(roky, reverse=True), "kilkist": {y: len(v) for y, v in roky.items()}}))
+    write("dani/vk/index.json", dump({"roky": sorted(roky, reverse=True), "kilkist": {y: len(roky[y]) for y in sorted(roky, reverse=True)}}))   # порядок не залежить від порядку входу (раунд 3, № 27)
     dj_p = os.path.join(ROOT, "vpvs", "dajdzhest.json")      # нові постанови ВП ВС — дані лежать на самому сайті
     dj_vs = json.load(open(dj_p, encoding="utf-8")) if os.path.exists(dj_p) else None
     tabs = [tab_k(raw["k"])] + ([tab_vc(raw["vc"])] if raw.get("vc") and raw["vc"].get("vysnovky") else []) + [tab_d(raw["d"])] \
@@ -731,6 +1078,9 @@ def main():
     if os.path.exists(ua_path):
         tabs.append(tab_ua(json.load(open(ua_path, encoding="utf-8"))))
     counts = {T["key"]: build_tab(T) for T in tabs}
+    perenapravlennia_ua()
+    if (raw.get("d") or {}).get("meta", {}).get("perenapravlennia"):
+        pysaty_perenapravlennia("d", raw["d"]["meta"]["perenapravlennia"], {r["id"] for r in raw["d"].get("rishennia", [])})
     csvs = []
     for T in tabs:
         if T["key"] == "vs":         # колегії суддів — окремою таблицею, бо їх у кілька разів більше
@@ -766,20 +1116,19 @@ def main():
           "## Інтерактивна сторінка", "", f"- {SITE}/ — пошук і фільтри (потребує JavaScript)", ""]
     write("llms.txt", "\n".join(L))
     write("tekst/s.css", CSS + "\n")
-    # видалити застарілі сторінки tekst/
-    removed = 0
-    for dp, dn, fn in [*os.walk(OUT), *os.walk(os.path.join(ROOT, "dani"))]:
-        for f in fn:
-            p = os.path.normpath(os.path.join(dp, f))
-            if p not in WRITTEN:
-                os.remove(p); removed += 1
+    write("dani/stan.json", json.dumps({"perevireno": perevirka, "dzherela": stan}, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     # sitemap і robots
-    urls = [f"{SITE}/", f"{SITE}/llms.txt"] + sorted(f"{SITE}/" + os.path.relpath(p, ROOT).replace(os.sep, "/") for p in WRITTEN if p.endswith(".html"))
+    urls = [f"{SITE}/", f"{SITE}/llms.txt"] + sorted(f"{SITE}/" + os.path.relpath(p, ROOT).replace(os.sep, "/") for p in WRITTEN
+                                                     if p.endswith(".html") and p not in PERENAPR)
     if len(urls) > 50000:
         sys.exit("Понад 50 000 адрес — розбийте sitemap")
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + "".join(f"<url><loc>{E(u)}</loc></url>\n" for u in urls) + "</urlset>\n")
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
+    pd = pd_u_vyhodi()            # персональні дані в сформованих форматах української вкладки — до заміни файлів
+    if pd:
+        sys.exit(f"Персональні дані в сформованих файлах ({len(pd)}) — сайт не змінено: " + "; ".join(pd[:10]))
+    removed = zaminyty()           # усе зібрано й перевірено — лише тепер змінюються файли сайту
     print(f"записів: {counts}; сторінок: {len([p for p in WRITTEN if p.endswith('.html')])}; змінено файлів: {CHANGED}; видалено: {removed}")
 
 

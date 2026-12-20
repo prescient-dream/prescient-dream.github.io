@@ -34,7 +34,8 @@ jobs:
           DZHERELA: ${{ secrets.DZHERELA }}
           DZHERELA_TOKEN: ${{ secrets.DZHERELA_TOKEN }}   # необов'язковий: лише якщо джерела закриті
         run: |
-          if [ -z "$DZHERELA" ]; then echo "::warning::Не задано секрет DZHERELA — оновлення пропущено"; exit 0; fi
+          # з 20.12.2026 (аудит, другий раунд, § 2): без секрету — помилка, а не тихий пропуск (сайт не змінюється)
+          if [ -z "$DZHERELA" ]; then echo "::error::Не задано секрет DZHERELA — оновлення не виконано, сайт не змінено"; exit 1; fi
           python3 -I tools/tekst.py
       - name: Перевірка і коміт
         # Черга (concurrency) не дає двом запускам іти одночасно, але запуск із черги збирає той стан main, що був на момент
@@ -47,7 +48,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for sproba in 1 2 3; do
-            git add -A dani tekst llms.txt sitemap.xml robots.txt
+            git add -A dani tekst llms.txt sitemap.xml robots.txt   # dani/stan.json — стан джерел і вік останньої доброї копії
             if git diff --cached --name-only | grep -vE '^(dani/|tekst/|llms\.txt$|sitemap\.xml$|robots\.txt$)'; then echo "Змінено недозволені файли"; exit 1; fi
             if git diff --cached --quiet; then echo "Змін немає"; exit 0; fi
             git commit -q -m "Оновлення даних і текстової версії $(date -u +%d.%m.%Y)"

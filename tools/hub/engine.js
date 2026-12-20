@@ -156,6 +156,9 @@ function load(T) {
   T.byId = new Map();
   T.loaded = T.load().then(({records, updated, meta}) => {
     T.meta = meta || {}; T.updated = updated || ""; T.all = records; prep(T, T.all);
+    // стара адреса запису (meta.perenapravlennia джерела: {старий id: новий id | {do}}) відкриває чинний запис (раунд 3)
+    const per = T.meta.perenapravlennia || {};
+    if (T.st.id && per[T.st.id] && !T.byId.has(T.st.id)) { T.pereneseno = T.st.id; T.st.id = per[T.st.id].do || per[T.st.id]; }
     tabCount(T);
     if (T.extra) { const b = $("[data-x]", T.el); b.textContent = T.extra.label(T); }
     if (T.st.id && !T.byId.has(T.st.id) && T.extra) return loadExtra(T, $("[data-x]", T.el)).then(() => apply(T));
@@ -174,7 +177,9 @@ function loadExtra(T, b) {
 }
 function tabCount(T) {
   const n = $("#n-" + T.key);
-  if (n) n.textContent = T.noun(T.all.length) + (T.updated ? " · оновл. " + fmt(T.updated).slice(0, 5) : "");
+  // countIf — що рахувати в основній кількості (українська вкладка: без процесуальних, додаткових і кадрових постанов ВП ВС)
+  if (n) n.textContent = T.noun(T.countIf ? T.all.filter(T.countIf).length : T.all.length) + (T.updated ? " · оновл. " + fmt(T.updated).slice(0, 5) : "");
+  if (n && T.pidkazka) n.title = T.pidkazka(T);        // Д4: дата перевірки, останні акти, відомі прогалини (раунд 3)
   if (T === CUR) head();
 }
 
@@ -294,7 +299,8 @@ function writeHash(T) {
   if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
 }
 function readHash(T, query) {
-  const p = new URLSearchParams(query || ""); T.st = blankState(T);
+  let p; try { p = new URLSearchParams(query || ""); } catch (e) { p = new URLSearchParams(""); }
+  T.st = blankState(T);
   T.st.q = p.get("q") || ""; T.st.id = p.get("id") || null;
   for (const f of T.filters) if (p.has(f.k)) T.st.f[f.k] = f.type === "chips" ? (p.get(f.k) === "-" ? [] : p.get(f.k).split(",")) : p.get(f.k);
   if (p.get("t")) p.get("t").split(",").forEach(t => T.st.t.add(t));
@@ -325,7 +331,9 @@ function show(T, query) {
 }
 function route() {
   const [h, q] = location.hash.slice(1).split("?");
-  const T = BYHASH[decodeURIComponent(h)] || TABS[0];
+  let k = h;
+  try { k = decodeURIComponent(h); } catch (e) { k = h; }       // хибне %-кодування в адресі — не помилка сторінки (знахідка 36)
+  const T = BYHASH[k] || TABS[0];
   return show(T, q || "");
 }
 function countView() {
