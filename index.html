@@ -658,7 +658,7 @@ const KV_GR = [["kv", "Підстава відкриття справи", ""], [
   ["kvr", "За реєстром (стадію не встановлено)", "текст рішення не опрацьовано"]];
 const uaLink = (T, id, label) => id ? `<a href="#ua?id=${encodeURIComponent(id)}">${esc(label || id.split(":").slice(1).join(" "))}</a>` : "";
 function uaPereh(r, by) {           // результат перегляду рішення вищою інстанцією
-  if (r.o === "ВРП") { const v = [].concat(r.vp || []).map(id => by.get(id)).filter(Boolean)[0]; return v ? "ВП ВС: " + (v.dv || "переглянуто") : "не оскаржувалось до ВП ВС або не встановлено"; }
+  if (r.o === "ВРП") { const v = [].concat(r.vp || []).map(id => by.get(id)).filter(Boolean).sort((a, b) => (b.d || "").localeCompare(a.d || ""))[0];   // остання постанова return v ? "ВП ВС: " + (v.dv || "переглянуто") : "не оскаржувалось до ВП ВС або не встановлено"; }
   if (r.o === "ВП ВС") return "";
   const v = (r.vrp || []).map(id => by.get(id)).filter(Boolean);
   if (!v.length) {                 // рішення ДП, переглянуте ВП ВС напряму (vpx; з 20.12.2026 враховано у фільтрі, знахідка 10)
@@ -724,7 +724,7 @@ const TAB_UA = {
     else if (r.dpn) chain.push(`<div>Рішення Дисциплінарної палати: № ${esc(r.dpn)} <span class="note">(у реєстрі не знайдено)</span></div>`);
     (Array.isArray(r.vrp) ? r.vrp : []).forEach(id => { const v = by.get(id); chain.push(`<div>Рішення ВРП: ${uaLink(T, id)}${v ? " — " + esc(v.v) + ", " + fmt(v.d) : ""}</div>`); });
     if (typeof r.vrp === "string") { const v = by.get(r.vrp); chain.push(`<div>Рішення ВРП, що переглядалось: ${uaLink(T, r.vrp)}${v ? ", " + fmt(v.d) : ""}</div>`); if (v && v.dp) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, v.dp)}</div>`); }
-    if (r.vp) { const v = by.get(r.vp); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, r.vp, v ? v.n + ", " + fmt(v.d) : "")}${v && v.dv ? " — рішення ВРП " + esc(v.dv) : ""}</div>`); }
+    for (const id of [].concat(r.vp || [])) { const v = by.get(id); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, id, v ? v.n + ", " + fmt(v.d) : "")}${v && v.dv ? " — рішення ВРП " + esc(v.dv) : ""}</div>`); }
     if (r.dpx) chain.push(`<div>Рішення Дисциплінарної палати: ${uaLink(T, r.dpx)}</div>`);
     if (r.dod) { const v = by.get(r.dod); chain.push(`<div>Додаткова до постанови ВП ВС: ${uaLink(T, r.dod, v ? v.n + ", " + fmt(v.d) : "")}</div>`); }
     (r.zg || []).forEach(id => chain.push(`<div>Згадано, не переглядається: ${uaLink(T, id)}</div>`));

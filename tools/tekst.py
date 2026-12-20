@@ -673,8 +673,9 @@ def tab_ua(d):
         v = r.get("vrp")
         for i in (v if isinstance(v, list) else ([v] if v else [])):
             x = by.get(i, {}); out.append(f"рішення ВРП № {rid(i)}" + (f" від {fmt(x.get('d'))} — {x.get('v','')}" if x else ""))
-        if r.get("vp"):
-            x = by.get(r["vp"], {}); out.append(f"постанова ВП ВС № {x.get('n','')} від {fmt(x.get('d'))}" + (f" — рішення ВРП {x['dv']}" if x.get("dv") else ""))
+        v = r.get("vp")                 # з раунду 5: кілька постанов щодо того самого рішення ВРП — список
+        for i in (v if isinstance(v, list) else ([v] if v else [])):
+            x = by.get(i, {}); out.append(f"постанова ВП ВС № {x.get('n','')} від {fmt(x.get('d'))}" + (f" — рішення ВРП {x['dv']}" if x.get("dv") else ""))
         if r.get("dpx"): out.append(f"рішення Дисциплінарної палати № {rid(r['dpx'])}")
         if r.get("dod"):
             x = by.get(r["dod"], {}); out.append(f"додаткова до постанови ВП ВС № {x.get('n','')} від {fmt(x.get('d'))}")
