@@ -658,7 +658,7 @@ const KV_GR = [["kv", "Підстава відкриття справи", ""], [
   ["kvr", "За реєстром (стадію не встановлено)", "текст рішення не опрацьовано"]];
 const uaLink = (T, id, label) => id ? `<a href="#ua?id=${encodeURIComponent(id)}">${esc(label || id.split(":").slice(1).join(" "))}</a>` : "";
 function uaPereh(r, by) {           // результат перегляду рішення вищою інстанцією
-  if (r.o === "ВРП") { const v = [].concat(r.vp || []).map(id => by.get(id)).filter(Boolean).sort((a, b) => (b.d || "").localeCompare(a.d || ""))[0];   // остання постанова return v ? "ВП ВС: " + (v.dv || "переглянуто") : "не оскаржувалось до ВП ВС або не встановлено"; }
+  if (r.o === "ВРП") { const v = [].concat(r.vp || []).map(id => by.get(id)).filter(Boolean).sort((a, b) => (b.d || "").localeCompare(a.d || ""))[0];   /* остання постанова */ return v ? "ВП ВС: " + (v.dv || "переглянуто") : "не оскаржувалось до ВП ВС або не встановлено"; }
   if (r.o === "ВП ВС") return "";
   const v = (r.vrp || []).map(id => by.get(id)).filter(Boolean);
   if (!v.length) {                 // рішення ДП, переглянуте ВП ВС напряму (vpx; з 20.12.2026 враховано у фільтрі, знахідка 10)
