@@ -89,7 +89,7 @@ class Fikstury(unittest.TestCase):
         r = subprocess.run(["node", os.path.join(F, "poshuk_ua.js"), os.path.join(KORIN, "tools", "hub", "tabs.js"),
                             os.path.join(KORIN, "tools", "hub", "engine.js"), os.path.join(F, "sait", "ua", "dani.json")],
                            capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr[-500:])
+        self.assertEqual(r.returncode, 0, r.stderr)
         t = json.loads(r.stdout)
         self.assertIn("п. 3", t["1дп:1/1дп/15-20"])            # пункт відкриття — шукається
         self.assertNotIn("п. 4", t["2дп:3/2дп/15-21"])         # «ознак не встановлено» — не підстава для пошуку за пунктом

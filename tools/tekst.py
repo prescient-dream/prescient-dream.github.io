@@ -1061,8 +1061,20 @@ def main():
         shutil.rmtree(STAGE, ignore_errors=True)
 
 
+def pereviryty_rezhym_ua(root, test):
+    for f in ("dani.json", "perenapravlennia.json"):
+        path = os.path.join(root, "ua", f)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as src:
+            obj = json.load(src)
+        if not test and "judex_test_only" in (obj.get("meta") or {}):
+            sys.exit(f"ua/{f}: тестова збірка, публікацію заборонено")
+
+
 def main_zbirka(a):
     import datetime as dt
+    pereviryty_rezhym_ua(ROOT, TEST_BEZ_PUBLIKATSII)
     perevirka = a.data_perevirky or dt.date.today().isoformat()
     stan0 = {}
     sp = os.path.join(ROOT, "dani", "stan.json")
