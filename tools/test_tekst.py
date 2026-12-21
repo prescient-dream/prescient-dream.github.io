@@ -252,8 +252,20 @@ class Tekst(unittest.TestCase):
         if not os.path.exists(p):
             self.skipTest("немає ua/dani.json")
         kopiia = open(p, "rb").read()
+        per = os.path.join(self.root, "ua", "perenapravlennia.json")
+        saved = open(per, "rb").read() if os.path.isfile(per) else None
         try:
             x = json.load(open(p, encoding="utf-8"))
+            # У тимчасовій копії старого одиночного JSON перевіряємо саме ПД.
+            # Не змінюємо чинну пару, не прибираємо маркер тестового випуску.
+            if saved is None:
+                self.assertNotIn("judex_origin", x["meta"])
+                self.assertNotIn("judex_test_only", x["meta"])
+                origin = {"mode": "production", "dubli": "1" * 64, "vypravlennia": "2" * 64}
+                x["meta"]["judex_origin"] = origin
+                with open(per, "x", encoding="utf-8") as out:
+                    json.dump({"meta": {"judex_origin": origin, "onovleno": x["meta"]["onovleno"]},
+                               "perenapravlennia": {}}, out)
             x["rishennia"][0]["t"] = (x["rishennia"][0].get("t") or "") + " Суддя Вигаданенко Тестовий Перевіркович."
             json.dump(x, open(p, "w", encoding="utf-8"), ensure_ascii=False)
             do = vidbytok(self.root)
@@ -263,7 +275,12 @@ class Tekst(unittest.TestCase):
             self.assertNotIn("Вигаданенко", r.stdout + r.stderr)
             self.assertEqual(vidbytok(self.root), do, "сайт змінено попри персональні дані")
         finally:
-            open(p, "wb").write(kopiia)
+            with open(p, "wb") as out:
+                out.write(kopiia)
+            if saved is None and os.path.isfile(per):
+                os.remove(per)
+            elif saved is not None:
+                self.assertEqual(open(per, "rb").read(), saved)
 
     def test_6k_poriadok_vkhodu_ne_vplyvaie(self):
         """Раунд 3, № 27: переставлений вхід (записи k, vs, vk у зворотному порядку) дає ті самі сторінки, CSV, sitemap і llms.txt."""
