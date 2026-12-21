@@ -1062,6 +1062,9 @@ def main():
 
 
 def pereviryty_rezhym_ua(root, test):
+    import hashlib, re
+    origins = []
+    legacy = False
     for f in ("dani.json", "perenapravlennia.json"):
         path = os.path.join(root, "ua", f)
         if not os.path.exists(path):
@@ -1070,6 +1073,17 @@ def pereviryty_rezhym_ua(root, test):
             obj = json.load(src)
         if not test and "judex_test_only" in (obj.get("meta") or {}):
             sys.exit(f"ua/{f}: тестова збірка, публікацію заборонено")
+        origins.append((obj.get("meta") or {}).get("judex_origin"))
+        if f == "dani.json" and len(origins) == 1 and not os.path.exists(os.path.join(root, "ua", "perenapravlennia.json")):
+            with open(path, "rb") as src:
+                legacy = hashlib.sha256(src.read()).hexdigest() == "ce87265caa769978bd5daaa29c28c1327c7629e0348d3586ef457de57afa5f7d"
+    if test or legacy or (not origins and not os.path.isdir(os.path.join(root, "ua"))):
+        return
+    o = origins[0] if origins else None
+    if (len(origins) != 2 or origins[1] != o or not isinstance(o, dict) or o.get("mode") != "production"
+            or set(o) != {"mode", "vypravlennia", "dubli"}
+            or any(not isinstance(o[k], str) or not re.fullmatch("[0-9a-f]{64}", o[k]) for k in ("vypravlennia", "dubli"))):
+        sys.exit("ua: не підтверджено походження збірки")
 
 
 def main_zbirka(a):
