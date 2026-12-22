@@ -1,0 +1,144 @@
+# ПРОЄКТ, редакція 6.4 — НЕ АКТИВОВАНО. Автор: В'ячеслав Плескач, 22.12.2026. За висновком аудитора щодо редакції 4.
+# Дії закріплено на повних SHA, усі працюють на node24 (версія — у коментарі).
+# Порядок увімкнення (кожен крок — окремим дозволом власника):
+#   1) pages_vorota.py, pages_zvirka.py, pages_oblik.py — у tools/; змінні KHAB_REV, SDI_REV — повні SHA;
+#   2) Environments: github-pages і persha-baza — Required reviewers: власник; «Allow administrators to bypass» — зняти;
+#      «Prevent self-review» НЕ вмикати (єдиний власник; push із Claude йде від його імені);
+#   3) persha_baza з повним SHA чинного main (один раз, із затвердженням); рядок із підсумку запуску власник вписує в VIDNOVLENNIA;
+#   4) змінна OCHIKUVANI — «<SHA-256 ua/dani.json>:<записів>:<лічильник>» першого погодженого зрізу;
+#   5) Pages → Source: GitHub Actions; 6) tekst.yml — без коміту похідних файлів (їх збирають ворота).
+# Відкат: лише випуск зі статусом dozvoleno у VIDNOVLENNIA. Відкликати негайно — ВІДКЛИКАНО в назві Release (змінна діє лише на нові запуски). Якщо інший запуск чекає затвердження — спершу відхилити його (одна черга).
+name: Публікація через С5
+on:
+  push: {branches: [main], paths: ["ua/**", "vpvs/**"]}
+  schedule: [{cron: "17 4 * * 1"}]              # щопонеділка: поки кожен випуск затверджує власник (рішення 22.12.2026); ua/ і vpvs/ — одразу після push
+  workflow_dispatch:
+    inputs:
+      dija: {type: choice, options: [vypusk, persha_baza, vidkat], default: vypusk}
+      sha: {description: "persha_baza: повний SHA чинного main", default: ""}
+      tag: {description: "vidkat: тег дозволеного випуску", default: ""}
+permissions: {}
+concurrency: {group: pages, cancel-in-progress: false}
+env: {URL: "https://prescient-dream.github.io", TSIL: "prescient-dream/prescient-dream.github.io"}
+jobs:
+  persha_baza:                                    # один раз, після затвердження: прийняти чинний сайт як базу; нічого не розгортає
+    if: github.event_name == 'workflow_dispatch' && inputs.dija == 'persha_baza'
+    runs-on: ubuntu-latest
+    environment: persha-baza
+    permissions: {contents: write, actions: read, deployments: read, pages: read}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {path: khab, ref: "${{ vars.KHAB_REV }}", persist-credentials: false}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {path: stan, ref: "${{ inputs.sha }}", persist-credentials: false}
+      - name: Прийняття чинної версії
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", SHA: "${{ inputs.sha }}"}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$(git -C stan rev-parse HEAD)" == "$SHA" ]]
+          python3 -I khab/tools/pages_oblik.py tsil --repo "$TSIL" --url "$URL"
+          python3 -I khab/tools/pages_oblik.py persha --sha "$SHA"
+          mkdir sajt; git -C stan archive "$SHA" | tar -x -C sajt; rm -rf sajt/.github sajt/.gitignore
+          python3 -I khab/tools/pages_zvirka.py pasport --baza sajt --artefakt sajt --out pasport.json
+          python3 -I khab/tools/pages_zvirka.py zhyva --pasport pasport.json --stan nova --url "$URL"
+          tar -czf sajt.tar.gz -C sajt .
+          python3 -I khab/tools/pages_oblik.py zapys --typ baza --arkhiv sajt.tar.gz --pasport pasport.json --revizia "$SHA"
+
+  perevirka:                                      # без прав запису й публікації
+    if: github.event_name != 'workflow_dispatch' || inputs.dija != 'persha_baza'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: read, actions: read, deployments: read, pages: read}
+    outputs: {pasport: "${{ steps.p.outputs.sha }}", revizia: "${{ steps.v.outputs.revizia }}"}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {path: kandydat, persist-credentials: false}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {path: khab, ref: "${{ vars.KHAB_REV }}", persist-credentials: false}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {repository: viacheslavpleskach-cpu/sdi-tools, path: sdi, ref: "${{ vars.SDI_REV }}", persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with: {python-version: "3.12"}
+      - name: Ціль — той репозиторій, та адреса, є затвердження
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
+        run: python3 -I khab/tools/pages_oblik.py tsil --repo "$TSIL" --url "$URL" --pages
+      - name: База — останнє підтверджене розгортання, і воно збігається з живим сайтом
+        id: b
+        if: inputs.dija != 'vidkat'
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", VIDNOVLENNIA: "${{ vars.VIDNOVLENNIA }}", PISLIA_VIDKATU: "${{ vars.PISLIA_VIDKATU }}"}
+        run: |
+          set -euo pipefail
+          python3 -I khab/tools/pages_oblik.py baza --out b --url "$URL"
+          mv b/sajt baza
+      - name: С5 і збирання артефакту
+        if: inputs.dija != 'vidkat'
+        env: {DZHERELA: "${{ secrets.DZHERELA }}", DZHERELA_TOKEN: "${{ secrets.DZHERELA_TOKEN }}", OCHIKUVANI: "${{ vars.OCHIKUVANI }}", PERSHA: "${{ steps.b.outputs.persha }}"}
+        run: |
+          set -euo pipefail
+          python3 -I khab/tools/pages_vorota.py perevirka --opublikovane baza --kandydat kandydat --sha "$GITHUB_SHA" \
+            --sdi sdi --khab khab --artefakt artefakt --manifest manifest.json
+          v=(); if [ "$PERSHA" = tak ]; then v=(--vymahaty); fi
+          python3 -I khab/tools/pages_zvirka.py sumisnist --teka artefakt --ochik "$OCHIKUVANI" "${v[@]}"
+      - name: Відкат — дозволений випуск; байти звірено з незалежним реєстром
+        id: v
+        if: inputs.dija == 'vidkat'
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag }}", VIDNOVLENNIA: "${{ vars.VIDNOVLENNIA }}"}
+        run: |
+          set -euo pipefail
+          python3 -I khab/tools/pages_oblik.py vidkat --tag "$TAG" --out v
+          mv v/sajt artefakt; ln -s artefakt baza   # відкат не залежить від стану сайту
+      - id: p
+        run: |
+          set -euo pipefail
+          sha=$(python3 -I khab/tools/pages_zvirka.py pasport --baza baza --artefakt artefakt --out pasport.json)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf   # v5
+        with: {path: artefakt, include-hidden-files: true, retention-days: 30}   # без цього .nojekyll випадає і пакет ≠ перевіреному
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f   # v6
+        with: {name: pasport, path: pasport.json, retention-days: 30}
+
+  rozghortannia:                                  # кроки виконуються вже ПІСЛЯ затвердження власником
+    needs: perevirka
+    runs-on: ubuntu-latest
+    permissions: {contents: read, actions: read, pages: write, id-token: write}
+    # мітки в адресі — незалежний запис GitHub про те, який пакет розгорнуто після затвердження
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}?vypusk=${{ github.run_id }}&pasport=${{ needs.perevirka.outputs.pasport }}"}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5; лише довірений код звірки
+        with: {path: khab, ref: "${{ vars.KHAB_REV }}", persist-credentials: false}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
+        with: {name: github-pages, path: p}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
+        with: {name: pasport, path: p}
+      - name: Повторна звірка — та сама ціль, той самий пакет, незмінна база; для відкату — дозвіл ще чинний
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", SHA: "${{ needs.perevirka.outputs.pasport }}", DIJA: "${{ inputs.dija }}", TAG: "${{ inputs.tag }}", VIDNOVLENNIA: "${{ vars.VIDNOVLENNIA }}"}
+        run: |
+          set -euo pipefail
+          python3 -I khab/tools/pages_oblik.py tsil --repo "$TSIL" --url "$URL" --pages
+          python3 -I khab/tools/pages_zvirka.py paket --tar p/artifact.tar --pasport p/pasport.json --sha "$SHA"
+          if [ "$DIJA" = vidkat ]; then python3 -I khab/tools/pages_oblik.py dozvil --tag "$TAG"
+          else python3 -I khab/tools/pages_zvirka.py zhyva --pasport p/pasport.json --stan baza --url "$URL"; fi
+      - id: d
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5
+      - name: Живий сайт = новий випуск (дані, сторінка, похідна сторінка)
+        run: python3 -I khab/tools/pages_zvirka.py zhyva --pasport p/pasport.json --stan nova --url "$URL" --sprob 20 --pauza 30
+
+  zberezhennia:                                   # якщо впаде — повторити лише це завдання; до того планові випуски зупинено
+    needs: [perevirka, rozghortannia]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {path: khab, ref: "${{ vars.KHAB_REV }}", persist-credentials: false}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
+        with: {name: github-pages, path: p}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
+        with: {name: pasport, path: p}
+      - name: Release і рядок для реєстру відновлень
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", SHA: "${{ needs.perevirka.outputs.pasport }}", DIJA: "${{ inputs.dija }}", TAG: "${{ inputs.tag }}", REVIZIA: "${{ needs.perevirka.outputs.revizia }}"}
+        run: |
+          set -euo pipefail
+          python3 -I khab/tools/pages_zvirka.py paket --tar p/artifact.tar --pasport p/pasport.json --sha "$SHA"
+          gzip -c p/artifact.tar > sajt.tar.gz
+          if [ "$DIJA" = vidkat ]; then t=vidkat; else t=vypusk; fi
+          python3 -I khab/tools/pages_oblik.py zapys --typ "$t" --dzherelo "$TAG" --arkhiv sajt.tar.gz --pasport p/pasport.json --revizia "${REVIZIA:-$GITHUB_SHA}"   # для відкату — ревізія відновленого випуску
