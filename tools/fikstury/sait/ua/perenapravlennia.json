@@ -1,0 +1,15 @@
+{
+"meta": {
+"judex_origin": {"mode":"production","vypravlennia":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","dubli":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+"onovleno": "2026-12-20"
+},
+"perenapravlennia": {
+"1дп:9/1дп/15-20": {
+"do": "1дп:1/1дп/15-20",
+"dia": "perenapravyty",
+"prychyna": "синтетичне перенаправлення",
+"data": "2026-12-20",
+"pohodzheno": true
+}
+}
+}
