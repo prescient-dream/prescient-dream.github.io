@@ -1,20 +1,13 @@
-# Щоденне оновлення копій даних (dani/) і текстової версії (tekst/, llms.txt, sitemap.xml, robots.txt).
-# Запуск: після push у ua/ і vpvs/ у main (з 11.12.2026: оновлення української вкладки і ВП ВС потрапляє на сайт за кілька хвилин),
-# за розкладом (запасний: GitHub часто запускає розклад із запізненням на години) або вручну (Actions → «Текстова версія для ШІ» → Run workflow).
-# Запити на злиття з форків його не запускають; власні коміти процесу (dani/, tekst/) повторного запуску не викликають.
+# Пробне збирання копій даних (dani/) і текстової версії (tekst/, llms.txt, sitemap.xml, robots.txt) — лише вручну, без коміту й публікації.
+# З 22.12.2026 (перший випуск після аудиту П1, крок 5) сайт публікує процес «Публікація через С5» (pages.yml): він сам забирає дані вкладок,
+# збирає похідні файли, перевіряє їх і чекає затвердження власником. Тому тут немає розкладу, запуску після push і запису в main.
+# Позапланове оновлення сайту: Actions → «Публікація через С5» → Run workflow → vypusk.
 # Адреси джерел — у секреті репозиторію DZHERELA (Settings → Secrets and variables → Actions); у коді й на сайті їх немає.
 name: Текстова версія для ШІ
 on:
-  push:
-    branches: [main]
-    paths:
-      - "ua/**"
-      - "vpvs/**"
-  schedule:
-    - cron: "17 4 * * *"   # щодня о 04:17 UTC (06:17 / 07:17 за Києвом) — після нічних оновлень вкладок
   workflow_dispatch:
 permissions:
-  contents: write          # лише цей репозиторій
+  contents: read
 concurrency:
   group: tekst
   cancel-in-progress: false
@@ -26,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -34,27 +28,10 @@ jobs:
           DZHERELA: ${{ secrets.DZHERELA }}
           DZHERELA_TOKEN: ${{ secrets.DZHERELA_TOKEN }}   # необов'язковий: лише якщо джерела закриті
         run: |
-          if [ -z "$DZHERELA" ]; then echo "::warning::Не задано секрет DZHERELA — оновлення пропущено"; exit 0; fi
+          if [ -z "$DZHERELA" ]; then echo "::error::Не задано секрет DZHERELA — збирання не виконано"; exit 1; fi
           python3 -I tools/tekst.py
-      - name: Перевірка і коміт
-        # Черга (concurrency) не дає двом запускам іти одночасно, але запуск із черги збирає той стан main, що був на момент
-        # його виклику. Якщо main тим часом змінився (коміт завдання чи попереднього запуску), push відхиляється — тоді беремо
-        # свіжий main, збираємо ще раз і повторюємо (до 3 спроб; з 12.12.2026).
-        env:
-          DZHERELA: ${{ secrets.DZHERELA }}
-          DZHERELA_TOKEN: ${{ secrets.DZHERELA_TOKEN }}
+      - name: Що змінилося б (нічого не записується)
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for sproba in 1 2 3; do
-            git add -A dani tekst llms.txt sitemap.xml robots.txt
-            if git diff --cached --name-only | grep -vE '^(dani/|tekst/|llms\.txt$|sitemap\.xml$|robots\.txt$)'; then echo "Змінено недозволені файли"; exit 1; fi
-            if git diff --cached --quiet; then echo "Змін немає"; exit 0; fi
-            git commit -q -m "Оновлення даних і текстової версії $(date -u +%d.%m.%Y)"
-            if git push; then exit 0; fi
-            echo "::notice::main змінився під час збирання (спроба $sproba) — беру свіжий main і збираю ще раз"
-            git fetch -q --depth=1 origin main
-            git reset -q --hard origin/main
-            python3 -I tools/tekst.py
-          done
-          echo "::error::Не вдалося записати результат після 3 спроб"; exit 1
+          git add -A dani tekst llms.txt sitemap.xml robots.txt
+          git diff --cached --shortstat
+          git diff --cached --dirstat=files,2
