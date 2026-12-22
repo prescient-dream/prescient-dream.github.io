@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
 """Звірки навколо розгортання сайту «Judex» — ПРОЄКТ, не активовано. Доповнює pages_vorota.py (його не змінено).
-Автор: В'ячеслав Плескач, 22.12.2026. Код 0 — збіг; 2 — зупинка (також за будь-якої невідомої помилки).
+Автор: В'ячеслав Плескач, 22.12.2026; редакція 6 — за висновком аудитора щодо редакції 4. Код 0 — збіг; 2 — зупинка (також за будь-якої невідомої помилки).
 
-  pasport   --baza <тека> --artefakt <тека> --out <файл>        стан чотирьох файлів (або їх відсутність) і хеші обох дерев
+  pasport   --baza <тека> --artefakt <тека> --out <файл>        стан контрольних файлів (або їх відсутність) і хеші обох дерев
   zhyva     --pasport <файл> --stan baza|nova --url <сайт> [--sprob N --pauza С]   живий сайт = база чи новий випуск; відсутній файл = 404
   paket     --tar <artifact.tar> --pasport <файл> [--sha <SHA-256 паспорта>]       вміст саме того пакета, який розгортається
-  sumisnist --teka <тека> [--total N --tab N]                   код вкладки сумісний з даними: немає постанов ВП ВС без типу
+  sumisnist --teka <тека> [--ochik "<SHA-256 ua/dani.json>:<записів>:<лічильник>"] [--vymahaty]   немає постанов ВП ВС без типу;
+            очікувані числа задає власник і лише для названого зрізу; --vymahaty — без них зупинка (перший випуск)
 """
 import argparse, hashlib, json, os, sys, tarfile, tempfile, time, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pages_vorota import FAILY, Stop, odnokliuchovyi, sha, vidbytok, z_dysku
+from pages_vorota import FAILY, Stop, odnokliuchovyi, sha, vidbytok
 
+# Код вкладки вбудовано в index.html; tekst/ua/index.html — контрольна похідна сторінка, llms.txt — зведення
+KONTROL = FAILY + ("index.html", "tekst/ua/index.html", "llms.txt")
 TYPY = ("по суті", "процесуальна", "кадрова", "додаткова")
 
 
 def faily(teka):
-    d = z_dysku(teka)
-    return {f: sha(d[f]) if f in d else None for f in FAILY}
+    p = {f: os.path.join(teka, f) for f in KONTROL}
+    return {f: sha(open(x, "rb").read()) if os.path.isfile(x) else None for f, x in p.items()}
 
 
 def pasport(a):
     p = {"baza": vidbytok(a.baza)[0], "baza_faily": faily(a.baza), "nova": vidbytok(a.artefakt)[0], "nova_faily": faily(a.artefakt)}
+    if None in (p["nova_faily"][f] for f in KONTROL[4:]) and os.path.realpath(a.artefakt) != os.path.realpath(a.baza):
+        raise Stop("у новому пакеті немає сторінки сайту чи контрольної похідної сторінки")
     b = json.dumps(p, ensure_ascii=False, indent=1, sort_keys=True).encode()
     with open(a.out, "xb") as o:
         o.write(b)
@@ -32,7 +37,7 @@ def chytaty(p, ochik=None):
     if ochik is not None and sha(b) != ochik:
         raise Stop("паспорт не той, що в завданні перевірки")
     x = json.loads(b, object_pairs_hook=odnokliuchovyi)
-    if set(x) != {"baza", "baza_faily", "nova", "nova_faily"} or any(set(x[k]) != set(FAILY) for k in ("baza_faily", "nova_faily")):
+    if set(x) != {"baza", "baza_faily", "nova", "nova_faily"} or any(set(x[k]) != set(KONTROL) for k in ("baza_faily", "nova_faily")):
         raise Stop("паспорт неповний")
     return x
 
@@ -55,9 +60,9 @@ def zhyva(a):
     och = chytaty(a.pasport)[a.stan + "_faily"]
     for n in range(a.sprob):
         # мітка в адресі — щоб кеш CDN не віддав попередній стан
-        rizni = [f for f in FAILY if zapyt(f"{a.url.rstrip('/')}/{f}?zv={time.time_ns()}") != och[f]]
+        rizni = [f for f in KONTROL if zapyt(f"{a.url.rstrip('/')}/{f}?zv={time.time_ns()}") != och[f]]
         if not rizni:
-            print(f"ЖИВА ВЕРСІЯ = {a.stan}: 4 з 4 (відсутніх {sum(v is None for v in och.values())})")
+            print(f"ЖИВА ВЕРСІЯ = {a.stan}: {len(KONTROL)} з {len(KONTROL)} (відсутніх {sum(v is None for v in och.values())})")
             return
         if n + 1 < a.sprob:
             time.sleep(a.pauza)
@@ -88,7 +93,15 @@ def sumisnist(a):
     r = json.load(open(os.path.join(a.teka, FAILY[0]), encoding="utf-8"), object_pairs_hook=odnokliuchovyi)["rishennia"]
     vp = [x for x in r if x["o"] == "ВП ВС"]
     bez, tab = sum(x.get("pt") not in TYPY for x in vp), sum(x["o"] != "ВП ВС" or x.get("pt") == "по суті" for x in r)
-    if bez or not vp or (a.total and a.total != len(r)) or (a.tab and a.tab != tab):
+    h = sha(open(os.path.join(a.teka, FAILY[0]), "rb").read())
+    zadano = a.ochik.strip().split(":") if a.ochik.strip() else []
+    if zadano and (len(zadano) != 3 or len(zadano[0]) != 64 or not all(x.isdigit() for x in zadano[1:])):
+        raise Stop("очікувані числа записано не як <SHA-256>:<записів>:<лічильник>")
+    if a.vymahaty and (not zadano or zadano[0] != h):
+        raise Stop(f"для першого випуску власник має задати очікувані числа саме цього зрізу ({h[:16]}…)")
+    if zadano and zadano[0] == h and zadano[1:] != [str(len(r)), str(tab)]:
+        raise Stop(f"записів {len(r)}, лічильник {tab}, а власник очікував {zadano[1]} і {zadano[2]}")
+    if bez or not vp:
         raise Stop(f"код вкладки й дані несумісні: записів {len(r)}, лічильник {tab}, постанов без типу {bez}")
     print(f"СУМІСНО: записів {len(r)}, лічильник {tab}")
 
@@ -99,7 +112,7 @@ def main():
     p = sp.add_parser("zhyva"); [p.add_argument("--" + x, required=True) for x in ("pasport", "url")]
     p.add_argument("--stan", choices=("baza", "nova"), required=True); p.add_argument("--sprob", type=int, default=1); p.add_argument("--pauza", type=float, default=20)
     p = sp.add_parser("paket"); [p.add_argument("--" + x, required=True) for x in ("tar", "pasport")]; p.add_argument("--sha")
-    p = sp.add_parser("sumisnist"); p.add_argument("--teka", required=True); p.add_argument("--total", type=int, default=0); p.add_argument("--tab", type=int, default=0)
+    p = sp.add_parser("sumisnist"); p.add_argument("--teka", required=True); p.add_argument("--ochik", default=""); p.add_argument("--vymahaty", action="store_true")
     a = ap.parse_args()
     try:
         globals()[a.cmd](a)
