@@ -21,10 +21,14 @@ function nextWeekly(days, h, m) {
     if (days.includes(d.getDay()) && d > now) return d;
   }
 }
-function nextMonthly(day, h, m) {
-  const now = kyivNow(), d = new Date(now.getFullYear(), now.getMonth(), day, h, m);
-  if (d <= now) d.setMonth(d.getMonth() + 1);
-  return d;
+/* щомісячні дані, які сайт показує найближчим понеділковим випуском після дня day */
+function nextMondayAfter(day, h, m) {
+  const now = kyivNow();
+  for (let k = 0; k < 3; k++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + k, day + 1, h, m);
+    while (d.getDay() !== 1) d.setDate(d.getDate() + 1);
+    if (d > now) return d;
+  }
 }
 const DN = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п'ятниця", "субота"];
 const fmtNext = d => d ? `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()} (${DN[d.getDay()]})` : "";
