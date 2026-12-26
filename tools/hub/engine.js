@@ -130,6 +130,7 @@ function initTab(T) {
     else if (b.dataset.cf) { T.st.f[b.dataset.cf] = b.dataset.cvv; T.st.id = null; apply(T); }
     else if (b.dataset.cite !== undefined) { const r = T.byId.get(b.dataset.cite); if (r) copyText(T.cite(r), b); }
     else if (b.dataset.perm !== undefined) copyText(recUrl(T, b.dataset.perm), b);
+    else if (b.dataset.dii !== undefined && T.dii) T.dii(b, T);      // власна дія картки (Суд ЄС: оригінал)
   });
   if (LS("cl:ov") === "1") { $(".ov", el).hidden = false; $(".ovt", el).setAttribute("aria-expanded", "true"); }
   return el;

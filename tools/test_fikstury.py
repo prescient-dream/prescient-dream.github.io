@@ -80,6 +80,18 @@ class Fikstury(unittest.TestCase):
         self.assertIn("01.12.2026", t)
         self.assertIn("<dt>vrr</dt>", self.chytaty(os.path.join("tekst", "dani.html")))
 
+    def test_3b_pereklad_cj(self):
+        """Суд ЄС: переклад — у записі, оригінал перекладеної резолютивної частини — окремим файлом за рік; без перекладу — у записі."""
+        x = {r["id"]: r for r in json.loads(self.chytaty("dani/cj.json"))["rishennia"]}
+        self.assertEqual(x["SYN-cj-0"]["ru"], "Синтетичний переклад ru 0")
+        self.assertNotIn("r", x["SYN-cj-0"])
+        self.assertEqual(json.loads(self.chytaty("dani/cj/oryhinal/2024.json")), {"SYN-cj-0": "Синтетичний текст r 0"})
+        self.assertEqual(x["SYN-cj-1"]["r"], "Синтетичний текст r 1")
+        t = os.path.join(self.root, "tekst", "cj", "chas")           # поділ на роки чи місяці залежить від кількості записів
+        h = "".join(self.chytaty(os.path.join("tekst", "cj", "chas", f)) for f in sorted(os.listdir(t)))
+        for t in ("Синтетичний переклад nu 0", "Синтетичний текст n 0", "Синтетичний переклад wu 0", "Синтетичний суд zs 0", "Синтетичний текст r 0"):
+            self.assertIn(t, h)
+
     def test_4_perenapravlennia(self):
         self.assertTrue(any("9" in f for f in os.listdir(os.path.join(self.root, "tekst", "ua", "r")) if "15-20" in f))
 

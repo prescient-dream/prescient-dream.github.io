@@ -485,17 +485,20 @@ const TAB_D = {
 /* ---------- Практика Суду ЄС (лише відкриті дані CELLAR / EUR-Lex) ---------- */
 const MIS_R = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const dataSlovamy = d => d && d.length >= 10 ? `${+d.slice(8, 10)} ${MIS_R[+d.slice(5, 7) - 1]} ${d.slice(0, 4)} року` : fmt(d);
-const SUD_CJ = {C: "Суд ЄС", T: "Загальний суд ЄС"};
+const SUD_CJ = {C: "Суд справедливості", T: "Загальний суд"}, SUD_CJ_R = {C: "Суду справедливості ЄС", T: "Загального суду ЄС"};
+// резолютивна частина: кожен пункт «1. … 2. …» (французькою — «1) …») — з нового рядка; лише послідовні номери
+const punktyCJ = s => { let out = "", i = 0; for (let k = 1; ; k++) { const m = new RegExp("(^|[.;:,’»)] )" + k + "[.)] ?(?=\\S)").exec(s.slice(i)); if (!m) break;
+  const p = i + m.index + m[1].length; out += s.slice(i, p).trimEnd() + (p ? "\n" : ""); out += s.slice(p, i + m.index + m[0].length); i += m.index + m[0].length; } return out + s.slice(i); };
 const ZN_CJ_K = {"1": "v2", "2": "g", "3": "good", "4": "oth"};
 const spravyCJ = r => r.ss || [r.s];
 const TAB_CJ = {
   key: "cj", hash: "sud-ies", noun: nRish,
-  label: "Практика Суду ЄС", small: "Суд і Загальний суд ЄС",
+  label: "Практика Суду ЄС", small: "Суд справедливості і Загальний суд",
   h1: "Практика Суду Європейського Союзу і Загального суду ЄС",
-  sub: "Рішення Суду ЄС і Загального суду за весь час: реквізити, склад суду, вид провадження, держава, галузі права, значення для України, резолютивна частина (для рішень з 2020 року). Сторони, ключові слова й резолютивна частина — мовою тексту рішення (англійською, де її немає — французькою). Рішення з 2020 року показано одразу, попередніх років — за кнопкою «+ Архів». Держава: у преюдиційних справах — держава суду, що звернувся; у позовах про невиконання зобов'язань — держава-відповідач.",
+  sub: "Рішення Суду справедливості і Загального суду ЄС за весь час: реквізити, склад суду, вид провадження, держава, галузі права, значення для України, резолютивна частина (для рішень з 2020 року). Переклад українською — неофіційний і поповнюється поступово; де його ще немає, показано текст мовою оригіналу (англійською, де її немає — французькою). Рішення з 2020 року показано одразу, попередніх років — за кнопкою «+ Архів». Держава: у преюдиційних справах — держава суду, що звернувся; у позовах про невиконання зобов'язань — держава-відповідач.",
   freq: {text: "щотижня, у понеділок", next: () => nextWeekly([1], 20, 0)},
   foot: `Джерело: Бюро публікацій Європейського Союзу (CELLAR, EUR-Lex), © Європейський Союз; тексти рішень — Суд Європейського Союзу.
-    Неофіційна копія метаданих і резолютивних частин; автентичні тексти — на EUR-Lex і CURIA за посиланнями в картці. Галузі права й значення для України визначено автоматично за кодами довідника практики EUR-Lex і змістом рішень.`,
+    Неофіційна копія метаданих і резолютивних частин та їх неофіційний переклад українською, підготовлений автоматизовано; оригінал — за кнопкою в картці, автентичні тексти — на EUR-Lex і CURIA за посиланнями в картці. Галузі права й значення для України визначено автоматично за кодами довідника практики EUR-Lex і змістом рішень.`,
   async load() {
     const j = await getJSON(DANI + "cj.json");
     this.M = j.meta || {}; this.DZ = j.derzhavy || {}; this.HN = {}; this.HZ = {};
@@ -508,7 +511,7 @@ const TAB_CJ = {
     load: () => getJSON(DANI + "cj/index.json").then(ix => Promise.all(ix.roky.map(y => getJSON(DANI + "cj/" + y + ".json")))).then(parts => parts.flatMap(j => j.p))},
   perm: id => location.origin + "/#sud-ies?id=" + encodeURIComponent(id),
   id: r => r.id, date: r => r.d,
-  text: r => [spravyCJ(r).join(" "), r.n, r.w, r.k, (r.p || []).join(" "), (r.h || []).map(h => TAB_CJ.HN[h] || "").join(" "),
+  text: r => [spravyCJ(r).join(" "), r.nu, r.n, r.wu, r.w, r.ru, r.zs, r.k, (r.p || []).join(" "), (r.h || []).map(h => TAB_CJ.HN[h] || "").join(" "),
     (r.g || []).map(g => TAB_CJ.DZ[g] || g).join(" "), r.dp, r.ga, r.e, r.id, r.r].join(" "),
   filters: [
     {k: "sud", label: "Суд", type: "chips", get: r => [r.u], name: v => SUD_CJ[v] || v, def: [], order: "key"},
@@ -519,7 +522,8 @@ const TAB_CJ = {
     {k: "pr", label: "Вид провадження", get: r => r.p || [], all: "Будь-який вид провадження", order: "freq"},
     {k: "dz", label: "Держава", get: r => r.g || [], name: v => TAB_CJ.DZ[v] || v, all: "Усі держави"},
   ],
-  toggles: [{k: "nove", label: "Нові за останнє оновлення", test: (r, T) => !!r.a && r.a === T.meta.onovleno}],
+  toggles: [{k: "nove", label: "Нові за останнє оновлення", test: (r, T) => !!r.a && r.a === T.meta.onovleno},
+    {k: "ua", label: "Лише повністю українською", test: r => !!(r.ru || r.wu) && (!r.w || !!r.wu) && !r.r}],
   sorts: [{k: "date", label: "Спершу новіші рішення", key: r => (r.d || "0000") + r.id},
     {k: "added", label: "Спершу останні додані", key: r => addedKey(r.a, r.d || "0000") + r.id},
     {k: "tsyt", label: "Спершу найбільше цитовані", key: r => String(r.i || 0).padStart(6, "0") + (r.d || "0000") + r.id}],
@@ -528,18 +532,20 @@ const TAB_CJ = {
     const HN = this.HN, ZN = this.M.znachennia || {}, ss = spravyCJ(r);
     const tekst = r.t === "reziume" ? "англійською і французькою опубліковано лише резюме" : r.t === "nema" ? "тексту англійською чи французькою немає — лише мовою провадження" : "";
     return {
-      date: fmt(r.d), title: hlp(ss.join(", ") + (r.n ? " — " + r.n : ""), ps),
+      date: fmt(r.d), title: hlp(ss.join(", ") + (r.n ? " — " + (r.nu || r.n) : ""), ps),
       badges: `<span class="b">${esc(SUD_CJ[r.u])}</span>` + (r.k ? `<span class="b g">${esc(r.k)}</span>` : "")
         + (r.p || []).map(p => `<span class="b g">${esc(p)}</span>`).join("")
         + (r.g || []).map(g => `<span class="b g">${esc(this.DZ[g] || g)}</span>`).join("")
         + (r.z || []).map(z => `<span class="b ${ZN_CJ_K[z] || "g"}" title="${esc(ZN[z] || "")}">${esc(z)} · ${esc((ZN[z] || "").split(" ").slice(0, 3).join(" "))}</span>`).join("")
         + (r.a && r.a === T.meta.onovleno ? '<span class="b new">нове</span>' : "")
         + (r.v ? '<span class="b warn">витяг</span>' : "") + (r.t ? `<span class="b warn">${r.t === "reziume" ? "лише резюме" : "текст лише мовою провадження"}</span>` : ""),
-      lead: r.w,
-      body: (r.w ? `<h4>Ключові слова (мовою тексту рішення)</h4><p>${hlp(r.w, ps)}</p>` : "")
+      lead: r.wu || r.w,
+      body: (r.w ? `<h4>Ключові слова${r.wu ? "" : " (мовою оригіналу)"}</h4><p>${hlp(r.wu || r.w, ps)}</p>` : "")
+        + (r.zs ? `<h4>Суд, що звернувся</h4><p>${hlp(r.zs, ps)}</p>` : "")
         + ((r.h || []).length ? `<h4>Галузі права</h4><p>${esc(r.h.map(h => HN[h] || h).join(" · "))}</p>` : "")
         + ((r.z || []).length ? `<h4>Значення для України</h4><p>${esc(r.z.map(z => z + " — " + (ZN[z] || "")).join("; "))}</p>` : "")
-        + (r.r ? `<h4>Резолютивна частина (мовою тексту рішення)</h4><div class="op">${hlp(r.r, ps)}</div>` : "")
+        + (r.ru ? `<h4>Резолютивна частина</h4><div class="op">${hlp(punktyCJ(r.ru), ps)}</div>` : r.r ? `<h4>Резолютивна частина (мовою оригіналу)</h4><div class="op">${hlp(punktyCJ(r.r), ps)}</div>` : "")
+        + (r.nu || r.wu || r.ru ? `<p><button type="button" class="lnk" data-dii="${esc(r.id)}" aria-expanded="false">Показати оригінал</button> <span class="note">переклад неофіційний</span></p><div class="orh" lang="${r.m === "fra" ? "fr" : "en"}" hidden></div>` : "")
         + `<h4>Рішення</h4><div class="docs"><div class="main">${esc(SUD_CJ[r.u])}${r.k ? ", " + esc(r.k) : ""}, рішення від ${esc(fmt(r.d))} ${ss.length > 1 ? "у справах" : "у справі"} ${esc(ss.join(", "))}${r.e ? " · " + esc(r.e) : ""} · CELEX ${esc(r.id)}</div>`
         + (r.dp || r.ga ? `<div>${r.dp ? "Суддя-доповідач: " + esc(r.dp) : ""}${r.dp && r.ga ? " · " : ""}${r.ga ? "генеральний адвокат: " + esc(r.ga) : ""}</div>` : "")
         + (r.i ? `<div>Рішень Суду ЄС, що посилаються на це рішення: ${num(r.i)}</div>` : "")
@@ -547,9 +553,22 @@ const TAB_CJ = {
         + (tekst || r.v || r.m === "fra" ? `<div class="note">${[tekst, r.v ? "опубліковано витяг (не всі пункти)" : "", r.m === "fra" ? "текст лише французькою" : ""].filter(Boolean).join("; ")}.</div>` : "") + "</div>"
     };
   },
+  // оригінал: назва й ключові слова — з картки, резолютивна частина перекладених рішень — окремим файлом за рік
+  async dii(b, T) {
+    const r = T.byId.get(b.dataset.dii), o = b.closest(".body").querySelector(".orh"), y = (r.d || "").slice(0, 4);
+    if (!o.hidden) { o.hidden = true; b.textContent = "Показати оригінал"; b.setAttribute("aria-expanded", "false"); return; }
+    let rez = r.r || "";
+    if (r.ru) {
+      b.textContent = "Завантаження…";
+      try { this.ORH = this.ORH || {}; rez = (await (this.ORH[y] = this.ORH[y] || getJSON(DANI + "cj/oryhinal/" + y + ".json")))[r.id] || ""; }
+      catch (e) { delete this.ORH[y]; b.textContent = "Не вдалося завантажити — спробувати ще раз"; return; }
+    }
+    o.innerHTML = (r.n ? `<h4>Оригінал</h4><p>${esc(r.n)}</p>` : "") + (r.w ? `<p>${esc(r.w)}</p>` : "") + (rez ? `<div class="op">${esc(punktyCJ(rez))}</div>` : "");
+    o.hidden = false; b.textContent = "Сховати оригінал"; b.setAttribute("aria-expanded", "true");
+  },
   cite(r) {
     const ss = spravyCJ(r), sp = ss.length > 1 ? `у справах ${ss.slice(0, -1).join(", ")} і ${ss[ss.length - 1]}` : `у справі ${ss[0]}`;
-    return `рішення ${SUD_CJ[r.u]}${r.k ? " (" + r.k + ")" : ""} від ${dataSlovamy(r.d)} ${sp}${r.n ? " «" + r.n + "»" : ""}${r.e ? ", " + r.e : ""}. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${r.id}`;
+    return `рішення ${SUD_CJ_R[r.u]}${r.k ? " (" + r.k + ")" : ""} від ${dataSlovamy(r.d)} ${sp}${r.n ? " «" + (r.nu || r.n).replace(/«([^»]*)»/g, "“$1”") + "»" : ""}${r.e ? ", " + r.e : ""}. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${r.id}`;
   }
 };
 
@@ -850,6 +869,7 @@ function initTab(T) {
     else if (b.dataset.cf) { T.st.f[b.dataset.cf] = b.dataset.cvv; T.st.id = null; apply(T); }
     else if (b.dataset.cite !== undefined) { const r = T.byId.get(b.dataset.cite); if (r) copyText(T.cite(r), b); }
     else if (b.dataset.perm !== undefined) copyText(recUrl(T, b.dataset.perm), b);
+    else if (b.dataset.dii !== undefined && T.dii) T.dii(b, T);      // власна дія картки (Суд ЄС: оригінал)
   });
   if (LS("cl:ov") === "1") { $(".ov", el).hidden = false; $(".ovt", el).setAttribute("aria-expanded", "true"); }
   return el;
