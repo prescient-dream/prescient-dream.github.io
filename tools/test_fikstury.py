@@ -71,6 +71,15 @@ class Fikstury(unittest.TestCase):
         for k in ("kvnv", "kvnr", "kvnn"):
             self.assertIn(f"<dt>{k}</dt>", opys)
 
+    def test_3a_vrr(self):
+        """Дата раніше оприлюднених вступної та резолютивної частин — у текстовій версії, CSV і описі полів (26.12.2026)."""
+        t = ""
+        for d, _, fs in os.walk(os.path.join(self.root, "tekst", "vs")):
+            t += "".join(open(os.path.join(d, f), encoding="utf-8").read() for f in fs if f.endswith(".html"))
+        self.assertIn("Вступну та резолютивну частини оприлюднено", t)
+        self.assertIn("01.12.2026", t)
+        self.assertIn("<dt>vrr</dt>", self.chytaty(os.path.join("tekst", "dani.html")))
+
     def test_4_perenapravlennia(self):
         self.assertTrue(any("9" in f for f in os.listdir(os.path.join(self.root, "tekst", "ua", "r")) if "15-20" in f))
 
