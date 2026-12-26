@@ -29,7 +29,7 @@ cj — практика Суду ЄС, файл judex-cj.json.gz (gzip розп�
   DZHERELA='{"k":"https://…",…}' python3 tools/tekst.py
   python3 tools/tekst.py --dzherela <тека з k.json d.json vs.json vk.json [vc.json] [cj.json або cj.json.gz]>   (перевірка без мережі)
 """
-import argparse, csv, fcntl, gzip, hashlib, html, io, json, os, re, shutil, sys, tempfile, urllib.error, urllib.parse, urllib.request
+import argparse, csv, fcntl, gzip, hashlib, html, http.client, io, json, os, re, shutil, ssl, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from collections import defaultdict, Counter
 
 SITE = "https://prescient-dream.github.io"
@@ -67,6 +67,44 @@ def rozpakuvaty(b):
     return gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
 
 
+# Повторні спроби завантаження джерела (№ 458, 26.12.2026): разова помилка мережі не має зупиняти випуск.
+PAUZY = (10, 30)              # секунди перед другою і третьою спробою
+MEZHA_SPROB = 300             # якщо на джерело вже пішло стільки секунд — більше не повторювати (межа часу процесу — 20–30 хв)
+TYMCHASOVI = {408, 429, 500, 502, 503, 504}
+
+
+def tymchasova(e):
+    """Чи варто повторити: тимчасові відповіді сервера й обрив з'єднання. 401, 403, 404, заборонене переспрямування,
+    хибний сертифікат і зіпсований зміст повтор не виправить."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code in TYMCHASOVI
+    if isinstance(e, urllib.error.URLError):
+        return not isinstance(e.reason, ssl.SSLCertVerificationError)
+    return isinstance(e, (ConnectionError, TimeoutError, http.client.IncompleteRead, http.client.RemoteDisconnected))
+
+
+def opys_pomylky(e):
+    """Вид помилки й код — без адреси джерела: журнал автоматизації публічний."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTPError {e.code}"
+    if isinstance(e, urllib.error.URLError) and isinstance(e.reason, BaseException):
+        return f"URLError ({type(e.reason).__name__})"
+    return type(e).__name__
+
+
+def zavantazhyty(req, key):
+    pochatok = time.monotonic()
+    for n in range(len(PAUZY) + 1):
+        try:
+            with OPENER.open(req, timeout=300) as r:
+                return r.read()
+        except Exception as e:
+            if n == len(PAUZY) or not tymchasova(e) or time.monotonic() - pochatok > MEZHA_SPROB:
+                raise
+            print(f"::warning::Джерело «{key}»: {opys_pomylky(e)}, спроба {n + 1} з {len(PAUZY) + 1} — повтор через {PAUZY[n]} с", flush=True)
+            time.sleep(PAUZY[n])
+
+
 def get(src, key, opt=False):
     if src:
         p = os.path.join(src, f"{key}.json")
@@ -86,13 +124,12 @@ def get(src, key, opt=False):
         hdr["Authorization"] = "Bearer " + os.environ["DZHERELA_TOKEN"]   # токен лише на читання, лише HTTPS і лише своїм хостам
     req = urllib.request.Request(urls[key], headers=hdr)
     try:
-        with OPENER.open(req, timeout=300) as r:
-            return json.loads(rozpakuvaty(r.read()).decode("utf-8"))
+        return json.loads(rozpakuvaty(zavantazhyty(req, key)).decode("utf-8"))
     except Exception as e:     # без адреси джерела в повідомленні: журнал автоматизації публічний
         if opt:
-            print(f"::warning::Не вдалося завантажити дані «{key}»: {type(e).__name__} — лишаю попередню копію")
+            print(f"::warning::Не вдалося завантажити дані «{key}»: {opys_pomylky(e)} — лишаю попередню копію")
             return None
-        sys.exit(f"Не вдалося завантажити дані «{key}»: {type(e).__name__}")
+        sys.exit(f"Не вдалося завантажити дані «{key}»: {opys_pomylky(e)}")
 
 
 def token_hosty():

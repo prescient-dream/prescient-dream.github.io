@@ -7,7 +7,7 @@
   python3 -I -m unittest discover -s tools -p "test_tekst.py"
 Джерела — копії даних самого сайту (dani/), тож тест не потребує секретів.
 """
-import fcntl, hashlib, http.server, json, os, shutil, subprocess, sys, tempfile, threading, unittest, urllib.error, urllib.request
+import contextlib, fcntl, hashlib, http.server, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading, unittest, urllib.error, urllib.request
 
 KORIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -351,6 +351,76 @@ class Tekst(unittest.TestCase):
         os.environ["DZHERELA_TOKEN_HOSTY"] = "example.org"
         self.assertNotIn("127.0.0.1", tekst.token_hosty())
         del os.environ["DZHERELA_TOKEN_HOSTY"]
+
+    def test_9_povtorni_sproby(self):
+        """№ 458: тимчасова помилка джерела повторюється до трьох разів, постійна — ні; адреси в повідомленнях немає."""
+        sys.path.insert(0, os.path.join(self.root, "tools"))
+        import tekst
+        plan, zapyty = [], []
+
+        class S(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                zapyty.append(self.path)
+                x = plan.pop(0)
+                if x == "obryv":                       # з'єднання закрито без відповіді
+                    self.close_connection = True
+                    return
+                self.send_response(200 if x in ("ok", "ne_json", "korotko") else x)
+                if x == "korotko":                     # обіцяно більше, ніж надіслано
+                    self.send_header("Content-Length", "99")
+                self.end_headers()
+                self.wfile.write({"ne_json": b"<html>", "korotko": b"{"}.get(x, b'{"p": 1}'))
+            def log_message(self, *a): pass
+
+        s = http.server.HTTPServer(("127.0.0.1", 0), S)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        adresa = f"http://127.0.0.1:{s.server_address[1]}/taiemna-adresa"
+        stari = tekst.PAUZY, os.environ.get("DZHERELA")
+        tekst.PAUZY = (0, 0)
+        os.environ["DZHERELA"] = json.dumps({"vs": adresa})
+
+        def sproba(*vidpovidi, opt=False):
+            """(результат або текст зупинки, кількість запитів, виведене)"""
+            plan[:] = vidpovidi; zapyty.clear()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                try:
+                    r = tekst.get(None, "vs", opt=opt)
+                except SystemExit as e:
+                    r = str(e)
+            self.assertNotIn("taiemna", f"{r}{out.getvalue()}")
+            self.assertNotIn("127.0.0.1", f"{r}{out.getvalue()}")
+            return r, len(zapyty), out.getvalue()
+        try:
+            for x in (429, 500, 502, 503, 504, "obryv", "korotko"):
+                with self.subTest(x):
+                    r, n, _ = sproba(x, "ok")
+                    self.assertEqual((r, n), ({"p": 1}, 2))
+            self.assertEqual(sproba("ok")[1:], (1, ""))
+            r, n, out = sproba(503, 503, "ok")
+            self.assertEqual((r, n, out.count("::warning::")), ({"p": 1}, 3, 2))
+            r, n, _ = sproba(503, 502, 500)            # три невдачі — зупинка з останнім кодом
+            self.assertEqual(n, 3); self.assertIn("HTTPError 500", r)
+            for x in (401, 403, 404):                  # постійні — без повтору
+                with self.subTest(x):
+                    r, n, _ = sproba(x)
+                    self.assertEqual(n, 1); self.assertIn(f"HTTPError {x}", r)
+            r, n, _ = sproba("ne_json")
+            self.assertEqual(n, 1); self.assertIn("JSONDecodeError", r)
+            r, n, out = sproba(503, 503, 503, opt=True)   # необов'язкове джерело — попередня копія
+            self.assertEqual((r, n), (None, 3)); self.assertIn("лишаю попередню копію", out)
+            mezha, tekst.MEZHA_SPROB = tekst.MEZHA_SPROB, -1
+            try:
+                self.assertEqual(sproba(503)[1], 1)    # час вичерпано — без повтору
+            finally:
+                tekst.MEZHA_SPROB = mezha
+        finally:
+            tekst.PAUZY = stari[0]
+            os.environ.pop("DZHERELA", None) if stari[1] is None else os.environ.update(DZHERELA=stari[1])
+            s.shutdown(); s.server_close()
+        self.assertFalse(tekst.tymchasova(urllib.error.URLError(ssl.SSLCertVerificationError())))
+        self.assertTrue(tekst.tymchasova(urllib.error.URLError(ConnectionRefusedError())))
+        self.assertTrue(tekst.tymchasova(TimeoutError()))
 
 
 if __name__ == "__main__":
