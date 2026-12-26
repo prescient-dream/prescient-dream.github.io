@@ -269,7 +269,7 @@ const TAB_VS = {
   },
   extra: {label: T => `+ Колегії суддів (${num(T.meta.kolehii || 0)}, авто)`, loading: "Колегії: завантаження…", chip: ["riv", "5"], load: () => getJSON(DANI + "vk/index.json").then(ix => Promise.all(ix.roky.map(y => getJSON(DANI + "vk/" + y + ".json")))).then(parts => parts.flatMap(j => j.p))},
   id: r => String(r.i), date: r => r.d,
-  text: r => r.n + " " + r.x + " " + (r.z || ""),
+  text: r => [r.n, r.x, r.z, r.ms, ...arr(r.ds).flatMap(q => [q[0], q[2]])].join(" "),     // з 26.12.2026 — і номери справ та проваджень
   filters: [
     {k: "riv", label: "Рівень", type: "chips", get: r => [String(r.r)], name: v => R_VS[v], def: [], order: "key"},
     {k: "sud", label: "Суд", get: r => [r.s], all: "Усі суди"},

@@ -104,6 +104,18 @@ class Fikstury(unittest.TestCase):
         self.assertNotIn("п. 4", t["2дп:3/2дп/15-21"])         # «ознак не встановлено» — не підстава для пошуку за пунктом
         self.assertNotIn("п. 4", t["ВРП:2/0/15-20"])
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js немає")
+    def test_8_poshuk_za_nomerom_spravy(self):
+        """Вкладка «Практика Верховного Суду»: запис знаходиться за номером справи й провадження (26.12.2026)."""
+        r = subprocess.run(["node", os.path.join(F, "poshuk_ua.js"), os.path.join(KORIN, "tools", "hub", "tabs.js"),
+                            os.path.join(KORIN, "tools", "hub", "engine.js"), os.path.join(F, "sait", "vpvs", "dajdzhest.json"), "TAB_VS"],
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = json.loads(r.stdout)["dg1"]
+        self.assertIn("SYN/1/26", t)
+        self.assertIn("SYN-1", t)
+        self.assertNotIn("undefined", t)
+
 
 if __name__ == "__main__":
     unittest.main()
