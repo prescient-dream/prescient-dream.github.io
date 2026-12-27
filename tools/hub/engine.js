@@ -226,6 +226,7 @@ function apply(T, keepScroll) {
       }
       if (og) html += "</optgroup>";
       sel.innerHTML = html; sel.value = cur;
+      if (f.hideEmpty) sel.closest(".f").style.display = allVals.size ? "" : "none";    // даних ще немає — фільтра не показувати
       sel.closest(".f").classList.toggle("on", !!cur);
     }
   }

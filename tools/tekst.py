@@ -448,7 +448,9 @@ def tab_k(d):
             ("Результат", r.get("result")), ("Предмет перевірки", r.get("act_uk")),
             ("Короткий зміст", r.get("summary_uk")), ("Резолютивна частина (переклад)", r.get("operative_uk")),
             ("Категорія", " · ".join(r.get("kategorii") or [])), ("Принципи", " · ".join(r.get("pryntsypy") or [])),
-            ("Ключові слова", " · ".join(r.get("keywords_uk") or [])), ("Примітка", r.get("note")),
+            ("Ключові слова", " · ".join(r.get("keywords_uk") or [])),
+            ("Рубрики тезауруса CODICES", " · ".join(dict.fromkeys(f"{k} {n}" for c in r.get("codices") or [] for k, n in c.get("rub") or []))),
+            ("Примітка", r.get("note")),
         ]
     return dict(
         key="k", hash="konstytutsiina", name="Зарубіжна конституційна практика", unit="рішень",
@@ -461,7 +463,8 @@ def tab_k(d):
                 ("pryntsyp", "Принцип", lambda r: r.get("pryntsypy") or []),
                 ("rezultat", "Результат", lambda r: [r.get("result", "")])],
         fields=fields,
-        links=lambda r: [("Сторінка рішення на сайті суду", r.get("url")), ("Текст рішення (оригінал)", r.get("doc_url") if r.get("doc_url") != r.get("url") else None)],
+        links=lambda r: [("Сторінка рішення на сайті суду", r.get("url")), ("Текст рішення (оригінал)", r.get("doc_url") if r.get("doc_url") != r.get("url") else None)]
+                        + [(f"Précis CODICES {c.get('kod', '')}", c.get("url")) for c in r.get("codices") or []],
         cite=lambda r: f"{r.get('court_name','')} ({r.get('country','')}), {re.sub(r'\s*\(.*\)$', '', r.get('kind_uk') or '') + ' ' if r.get('kind_uk') else ''}від {fmt(r.get('date'))} № {r.get('number','')} — {r.get('title_uk','')}.{' ' + r['url'] if r.get('url') else ''}",
         note="Короткий зміст і переклад підготовлено автоматизовано й не є офіційним перекладом: перед використанням звіряйте з оригіналом рішення.",
     )
@@ -771,7 +774,9 @@ def tab_ua(d):
                          for x in r.get("osoby") or [])
 
     def fields(r):
-        return [("Орган", org.get(r["o"], r["o"])), ("Дата", fmt(r.get("d"))), ("Номер", r.get("n")), ("Провадження", r.get("pr")),
+        return [("Орган", org.get(r["o"], r["o"])), ("Дата", fmt(r.get("d"))), ("Номер", r.get("n")),
+                ("Описку виправлено", "; ".join(f"ухвала № {u['n']} від {fmt(u.get('d'))}" + (f" (у відкритих даних ВРП рішення має помилковий номер {u['nn']})" if u.get("nn") else "") for u in r.get("vo") or [])),
+                ("Провадження", r.get("pr")),
                 ("Тип постанови", (PT.get(r.get("pt"), r.get("pt") or "не визначено") + (" — " + PTD.get(r.get("ptd"), r.get("ptd")) if r.get("ptd") else "")) if r["o"] == "ВП ВС" else ""),
                 ("Предмет оскарження", f"рішення {r.get('pred_org') or 'ВРП'} № {r['pred']}" + (f" — {r['predu']}" if r.get("predu") else "") if r.get("pred") else ""),
                 ("Суд", r.get("s")), ("Результат", "; ".join([r.get("rs", "") + (" (щодо інших суддів — відмовлено у притягненні)" if r.get("zm") and not r.get("rs", "").startswith("змішане") else "")] + [x for x in r.get("rz") or [] if x not in r.get("rs", "") and x not in ("притягнуто", "відмовлено у притягненні", "залишено без змін", "скасовано", "змінено", "рішення залишено без змін", "рішення скасовано")]).strip("; ")),
@@ -789,7 +794,8 @@ def tab_ua(d):
     def links(r):
         return [("Сторінка рішення на hcj.gov.ua", r.get("hcj")), ("Текст рішення (hcj.gov.ua)", r.get("hcjf")),
                 ("Текст постанови в ЄДРСР", r.get("edrsr"))] + \
-               [(f"Окрема думка {i + 1} (hcj.gov.ua)", u) for i, u in enumerate(r.get("od") or []) if "hcj.gov.ua" in u]
+               [(f"Окрема думка {i + 1} (hcj.gov.ua)", u) for i, u in enumerate(r.get("od") or []) if "hcj.gov.ua" in u] + \
+               [(f"Ухвала про виправлення описки № {u['n']} (hcj.gov.ua)", u.get("u")) for u in r.get("vo") or []]
 
     def cite(r):
         kind = "постанова" if r["o"] == "ВП ВС" else "рішення"
@@ -841,6 +847,7 @@ POLIA = [
         ("tm", "коди тем; назви — meta.temy"), ("rez", "короткий зміст рішення"), ("poz", "ключові позиції ВП ВС з номерами пунктів (для постанов)"),
         ("hcj", "сторінка рішення на hcj.gov.ua"), ("hcjf", "файл тексту рішення на hcj.gov.ua"), ("edrsr", "постанова ВП ВС у ЄДРСР"),
         ("od", "окремі думки — файли на hcj.gov.ua (список)"),
+        ("vo", "ухвали про виправлення описки: [{n — номер, d — дата, u — файл на hcj.gov.ua, nn — помилковий номер рішення у відкритих даних ВРП}] (лише коли є; з 23.11.2023)"),
         ("dp", "для рішення ВРП: id рішення палати, яке переглядалося"), ("dpn", "для рішення ВРП: номер рішення палати з тексту, якщо самого рішення немає серед записів"),
         ("vrp", "для рішення палати — id рішень ВРП за скаргами на нього (список); для постанови ВП ВС — id рішення ВРП, що переглядалося (рядок)"),
         ("vp", "для рішення ВРП: id постанови ВП ВС, якою його переглянуто"),
@@ -886,6 +893,7 @@ POLIA = [
         ("summary_uk", "короткий зміст"), ("operative_uk", "переклад резолютивної частини"), ("keywords_uk, kategorii, pryntsypy", "ключові слова, категорії, конституційні принципи"),
         ("url, doc_url", "сторінка й текст рішення на сайті суду"), ("lang, lang_name", "мова оригіналу"), ("official", "true — офіційне джерело"),
         ("note", "примітка"), ("added, added_run", "дата додавання"), ("words", "кількість слів короткого змісту"), ("analogichni", "схожі рішення"),
+        ("codices", "précis бази CODICES Венеційської комісії щодо цього рішення: [{kod, url, rub: [[код рубрики, назва українською]]}] (лише коли précis є; збіг держави, дати й номера)"),
     ], "meta: updated — дата оновлення; since — з якої дати збирається; count — кількість"),
     ("dani/vc.json", "Висновки Венеційської комісії", "vysnovky", [
         ("id, ref", "номер документа (напр. CDL-AD(2026)022)"), ("seriia", "серія: CDL-AD — ухвалені Комісією висновки й доповіді; CDL-PI — публічна інформація (невідкладні висновки, збірники тощо)"),

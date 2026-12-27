@@ -321,6 +321,7 @@ const linkA = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">
 /* ---------- Зарубіжна конституційна практика ---------- */
 const RES_K = {"неконституційний": "bad", "незаконний (скасовано)": "bad", "частково неконституційний": "mid",
   "конституційний": "good", "неконституційний (законодавча прогалина)": "mid", "тлумачення": "oth", "інше": "oth"};
+const codRub = r => [...new Set(arr(r.codices).flatMap(c => arr(c.rub).map(([k, n]) => k + " " + n)))];   // рубрики précis CODICES
 const TAB_K = {
   key: "k", hash: "konstytutsiina", noun: nRish,
   label: "Зарубіжна конституційна практика",
@@ -340,6 +341,7 @@ const TAB_K = {
     {k: "kat", label: "Категорія", get: r => arr(r.kategorii), all: "Усі категорії", order: "freq"},
     {k: "pr", label: "Принцип", get: r => arr(r.pryntsypy), all: "Усі принципи", order: "freq"},
     {k: "rez", label: "Результат", get: r => [r.result], all: "Будь-який результат"},
+    {k: "cod", label: "Рубрика CODICES", get: r => codRub(r), all: "Будь-яка рубрика", order: "freq", hideEmpty: true},
   ],
   toggles: [
     {k: "nove", label: "Нові за останнє оновлення", test: (r, T) => r.added_run && r.added_run === T.meta.last_run},
@@ -363,7 +365,9 @@ const TAB_K = {
         + `<h4>Рішення</h4><div class="docs"><div>${esc(r.court_name)}${r.kind_uk ? ", " + esc(r.kind_uk) : ""}, ${esc(r.number)}, ${fmt(r.date)}${r.published ? ` (оприлюднено ${fmt(r.published)})` : ""}</div>`
         + (r.url ? `<div>${linkA(r.url, "Сторінка рішення на сайті суду")}</div>` : "")
         + (r.doc_url && r.doc_url !== r.url ? `<div>${linkA(r.doc_url, `Текст рішення (оригінал${r.lang_name ? ", " + esc(r.lang_name) : ""})`)}</div>` : "")
+        + arr(r.codices).map(c => `<div>${linkA(c.url, "Précis CODICES " + esc(c.kod))} <span class="note">(Венеційська комісія, англійською чи французькою)</span></div>`).join("")
         + (r.note ? `<div class="note">${esc(r.note)}</div>` : "") + "</div>"
+        + (codRub(r).length ? `<h4>Рубрики тезауруса CODICES</h4><p>${esc(codRub(r).join(" · "))}</p>` : "")
         + (arr(r.analogichni).length ? `<h4>Аналогічні рішення щодо тієї самої норми (${r.analogichni.length})</h4><div class="docs">${r.analogichni.map(x =>
           `<div>${esc(x.number)}, ${fmt(x.date)}${x.url ? " — " + linkA(x.url, "сторінка") : ""}${x.doc_url && x.doc_url !== x.url ? ", " + linkA(x.doc_url, "текст") : ""}${x.note ? ` <span class="note">(${esc(x.note)})</span>` : ""}</div>`).join("")}</div>` : "")
     };
@@ -719,7 +723,7 @@ const TAB_UA = {
     "Перевірено: " + fmt(T.M.onovleno || ""),
     "Останні акти: " + Object.entries(T.M.ostannii_akt || {}).filter(([, d]) => d).map(([o, d]) => (ORG_SH[o] || o) + " — " + fmt(d)).join("; "),
     ...(T.M.prohalyny || []).map(p => "Прогалина: " + p.data + " — " + p.opys)].join("\n"),
-  text: r => [r.t, r.n, r.pr, r.s, r.rez, (TAB_UA.STARI[r.id] || []).map(i => i.split(":").slice(1).join(" ")).join(" "), (r.poz || []).join(" "), (r.stj || []).join(" "), (r.rz || []).join(" "), [...(r.kv || []), ...(r.kvz || []), ...(r.kvr || [])].join(" "), (r.tm || []).map(t => (TAB_UA.M.temy || {})[t] || t).join(" ")].join(" "),
+  text: r => [r.t, r.n, arr(r.vo).map(u => u.n + " " + (u.nn || "")).join(" "), r.pr, r.s, r.rez, (TAB_UA.STARI[r.id] || []).map(i => i.split(":").slice(1).join(" ")).join(" "), (r.poz || []).join(" "), (r.stj || []).join(" "), (r.rz || []).join(" "), [...(r.kv || []), ...(r.kvz || []), ...(r.kvr || [])].join(" "), (r.tm || []).map(t => (TAB_UA.M.temy || {})[t] || t).join(" ")].join(" "),
   filters: [
     {k: "org", label: "Орган", type: "chips", get: r => [r.o], name: v => ORG_SH[v] || v, def: [], order: "key"},
     {k: "typ", label: "Вид акта", type: "chips", get: r => [r.o !== "ВП ВС" ? "по суті" : (r.pt || "не визначено")], name: v => PT_UA[v] || v,
@@ -753,19 +757,21 @@ const TAB_UA = {
     if (r.dod) { const v = by.get(r.dod); chain.push(`<div>Додаткова до постанови ВП ВС: ${uaLink(T, r.dod, v ? v.n + ", " + fmt(v.d) : "")}</div>`); }
     (r.zg || []).forEach(id => chain.push(`<div>Згадано, не переглядається: ${uaLink(T, id)}</div>`));
     (r.vpx || []).forEach(id => { const v = by.get(id); chain.push(`<div>Постанова ВП ВС: ${uaLink(T, id, v ? v.n + ", " + fmt(v.d) : "")}</div>`); });
+    const opysky = arr(r.vo).map(u => `<div>Описку виправлено ухвалою ${u.u ? linkA(u.u, "№ " + esc(u.n)) : "№ " + esc(u.n)} від ${fmt(u.d)}${u.nn ? ` <span class="note">(у відкритих даних ВРП рішення має помилковий номер ${esc(u.nn)})</span>` : ""}</div>`).join("");
     const docs = [r.hcj && linkA(r.hcj, "Сторінка рішення на hcj.gov.ua"), r.hcjf && linkA(r.hcjf, "Текст рішення (hcj.gov.ua)"),
       r.edrsr && linkA(r.edrsr, "Текст постанови в ЄДРСР"),
       ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (hcj.gov.ua)`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
     return {
       date: fmt(r.d), title: hlp(r.t, ps),
       badges: `<span class="b">${esc(ORG_SH[r.o] || r.o)}</span>` + (r.rs ? `<span class="b ${RZ_UA(r.rs)}">${esc(r.rs)}</span>` : "")
+        + (arr(r.vo).length ? `<span class="b oth" title="Є ухвала про виправлення описки">описку виправлено</span>` : "")
         + (r.zm && !String(r.rs || "").startsWith("змішане") ? `<span class="b good" title="Змішане рішення: щодо інших суддів відмовлено у притягненні">щодо інших — відмова</span>` : "")
         + (r.o === "ВП ВС" && r.pt !== "по суті" ? `<span class="b oth">${esc(PT_UA[r.pt] || r.pt || "тип не визначено")}</span>` : "")
         + (r.stj || []).map(v => `<span class="b">${esc(v)}</span>`).join("")
         + (r.kv || []).map(v => `<span class="b g">${esc(v.replace(" ч. 1 ст. 106", ""))}</span>`).join("") + `<span class="b g">№ ${esc(r.n)}</span>`,
       lead: r.rez || "",
       body: (T.pereneseno && TAB_UA.PER[T.pereneseno] && TAB_UA.PER[T.pereneseno].do === r.id ? `<div class="note">Запис ${esc(T.pereneseno)} перенесено сюди: ${esc(TAB_UA.PER[T.pereneseno].prychyna || "")}</div>` : "")
-        + `<h4>Рішення</h4><div class="docs"><div>${esc(ORG_UA[r.o] || r.o)}, ${r.o === "ВП ВС" ? "постанова" : "рішення"} від ${fmt(r.d)} № ${esc(r.n)}${r.pr ? " (провадження № " + esc(r.pr) + ")" : ""}</div>${r.s ? `<div>Суд: ${esc(r.s)}</div>` : ""}</div>`
+        + `<h4>Рішення</h4><div class="docs"><div>${esc(ORG_UA[r.o] || r.o)}, ${r.o === "ВП ВС" ? "постанова" : "рішення"} від ${fmt(r.d)} № ${esc(r.n)}${r.pr ? " (провадження № " + esc(r.pr) + ")" : ""}</div>${r.s ? `<div>Суд: ${esc(r.s)}</div>` : ""}${opysky}</div>`
         + (r.rs || (r.rz || []).length ? `<h4>Результат</h4><p>${esc(uaRez(r))}</p>` : "")
         + (r.rez ? `<h4>Короткий зміст</h4><p>${hlp(r.rez, ps)}</p>` : "")
         + ((r.osoby || []).length ? `<h4>Результати щодо суддів</h4><ul>${r.osoby.map(x => `<li>${esc(x.o)} — ${esc(x.diia)}${x.stj ? ": " + esc(x.stj) : ""}${x.doplaty && x.doplaty !== "так" ? " (позбавлення доплат: " + esc(x.doplaty) + ")" : ""}</li>`).join("")}</ul>` : "")
@@ -965,6 +971,7 @@ function apply(T, keepScroll) {
       }
       if (og) html += "</optgroup>";
       sel.innerHTML = html; sel.value = cur;
+      if (f.hideEmpty) sel.closest(".f").style.display = allVals.size ? "" : "none";    // даних ще немає — фільтра не показувати
       sel.closest(".f").classList.toggle("on", !!cur);
     }
   }
