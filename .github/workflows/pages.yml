@@ -1,4 +1,4 @@
-# Редакція 6.4 — діє з 22.12.2026 (перший випуск vypusk-51161516696-1). Автор: В'ячеслав Плескач, 22.12.2026. За висновком аудитора щодо редакції 4.
+# Редакція 6.5 (28.12.2026: перелік змін у підсумку запуску, tools/pages_zminy.py; решта — як у 6.4) — діє з 22.12.2026 (перший випуск vypusk-51161516696-1). Автор: В'ячеслав Плескач, 22.12.2026. За висновком аудитора щодо редакції 4.
 # Дії закріплено на повних SHA, усі працюють на node24 (версія — у коментарі).
 # Порядок увімкнення (виконано 22.12.2026; лишено для відновлення):
 #   1) pages_vorota.py, pages_zvirka.py, pages_oblik.py — у tools/; змінні KHAB_REV, SDI_REV — повні SHA;
@@ -96,6 +96,15 @@ jobs:
         with: {path: artefakt, include-hidden-files: true, retention-days: 30}   # без цього .nojekyll випадає і пакет ≠ перевіреному
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f   # v6
         with: {name: pasport, path: pasport.json, retention-days: 30}
+      # після завантаження пакета: на нього вже не впливає; збій переліку випуску не зупиняє
+      - name: Що змінить випуск — перелік у підсумку запуску, до затвердження
+        if: inputs.dija != 'vidkat'
+        continue-on-error: true
+        timeout-minutes: 5
+        env: {TAG: "${{ steps.b.outputs.tag }}"}
+        run: |
+          if [ -f khab/tools/pages_zminy.py ]; then python3 -I khab/tools/pages_zminy.py --baza baza --artefakt artefakt --tag "$TAG"
+          else echo "Переліку змін немає: у ревізії KHAB_REV ще немає tools/pages_zminy.py — оновіть змінну." >> "$GITHUB_STEP_SUMMARY"; fi
 
   rozghortannia:                                  # кроки виконуються вже ПІСЛЯ затвердження власником
     needs: perevirka
