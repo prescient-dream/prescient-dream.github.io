@@ -629,6 +629,7 @@ const TAB_VS = {
         lead: x.x,
         body: (x.rz ? `<h4>Результат</h4><p>${esc(x.rz)}</p>` : "") + `<h4>Короткий зміст</h4><p>${hlp(x.x, ps).replace(/\n/g, "</p><p>")}</p>`
           + `<h4>Рішення</h4><div class="docs"><div class="main">Велика Палата ВС, постанова від ${esc(fdv(q[1]))} · справа № ${esc(q[0] || "")}${q[2] ? " · провадження № " + esc(q[2]) : ""}${edr(q[4])}</div>`
+          + (x.od || []).map((id, i) => `<div>Окрема думка${x.od.length > 1 ? " " + (i + 1) : ""}${edr(id)}</div>`).join("")
           + (x.op ? `<div class="note">Оприлюднено в ЄДРСР ${esc(fdv(x.op))}${x.vrr ? ` (вступна та резолютивна частини — ${esc(fdv(x.vrr))})` : ""}. Короткий зміст підготовлено автоматизовано; правову позицію в Базі lpd Верховний Суд оприлюднює пізніше.</div>` : "") + "</div>"
       };
     }
@@ -760,7 +761,7 @@ const TAB_UA = {
     const opysky = arr(r.vo).map(u => `<div>Описку виправлено ухвалою ${u.u ? linkA(u.u, "№ " + esc(u.n)) : "№ " + esc(u.n)} від ${fmt(u.d)}${u.nn ? ` <span class="note">(у відкритих даних ВРП рішення має помилковий номер ${esc(u.nn)})</span>` : ""}</div>`).join("");
     const docs = [r.hcj && linkA(r.hcj, "Сторінка рішення на hcj.gov.ua"), r.hcjf && linkA(r.hcjf, "Текст рішення (hcj.gov.ua)"),
       r.edrsr && linkA(r.edrsr, "Текст постанови в ЄДРСР"),
-      ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (hcj.gov.ua)`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
+      ...(r.od || []).map((u, i) => linkA(u, `Окрема думка${r.od.length > 1 ? " " + (i + 1) : ""} (${u.includes("reyestr.court.gov.ua") ? "ЄДРСР" : "hcj.gov.ua"})`))].filter(Boolean).map(x => `<div>${x}</div>`).join("");
     return {
       date: fmt(r.d), title: hlp(r.t, ps),
       badges: `<span class="b">${esc(ORG_SH[r.o] || r.o)}</span>` + (r.rs ? `<span class="b ${RZ_UA(r.rs)}">${esc(r.rs)}</span>` : "")
