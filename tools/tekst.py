@@ -359,6 +359,21 @@ def perelik_pohodzhen(x, kliuch, p, k):
     return {i: q for i, q in zip(ids, v) if str(q.get("prychyna") or "").strip() and stany[i] in dozv}
 
 
+def zmina_osnovnoho(r0, r1):
+    """«Практика ВС» (vs, vk): d і ms — дата й номер НАЙНОВІШОГО рішення позиції, тож нове рішення в базі ВС законно змінює
+    d того самого id (з 01.01.2027: через це зупинилися випуски 29 і 31.12.2026). Це заміна, а не правка дати, лише коли
+    нова пара (номер, дата) є серед рішень позиції (ds), нова дата не давніша, а колишнє рішення нікуди не зникло й дати
+    не змінило; якщо колись рішень не було зовсім — досить першого. Усе інше, як і раніше, потребує meta.vypravleno."""
+    para = lambda r: (str(r.get("ms") or ""), str(r.get("d") or ""))
+    sklad = lambda r: {(str(x[0] or ""), str(x[1] or "")) for x in r.get("ds") or [] if isinstance(x, list) and len(x) > 1}
+    nova, stara, ye = para(r1), para(r0), sklad(r1)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", nova[1]) or nova not in ye:
+        return False
+    if not stara[1]:
+        return not sklad(r0)
+    return nova != stara and nova[1] >= stara[1] and stara in ye
+
+
 def perelik_prychyn(problemy):
     """Кожна причина — окремим рядком «  – …» (з 01.01.2027, № 577): pages_vorota.py передає їх у журнал усі й повністю."""
     return f"причин — {len(problemy)}" + "".join("\n  – " + re.sub(r"\s+", " ", x) for x in problemy)
@@ -397,7 +412,7 @@ def perevirka_dzherela(k, x, stare):
                 if pp in zm and (str(r0.get(pp) or "") != str(q.get("bulo") or "") or str(r1.get(pp) or "") != str(q.get("stalo") or "")):
                     p.append(f"«{k}»: meta.vypravleno запису {i} не відповідає зміні поля {pp} (старе чи нове значення інше)")
                 continue
-            if zm:
+            if zm and not (k in ("vs", "vk") and zmina_osnovnoho(r0, r1)):
                 p.append(f"«{k}»: змінено незмінний реквізит {zm} запису {i} без meta.vypravleno")
         protyrichchia = sorted(i for i in dozv if i in nove)
         if protyrichchia:

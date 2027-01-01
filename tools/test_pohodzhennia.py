@@ -81,5 +81,38 @@ class Vypravleno(unittest.TestCase):
         self.assertTrue(any("bulo і stalo" in q for q in perevirka("k", x, dzh("AB"))))
 
 
+class NovisheRishennia(unittest.TestCase):
+    """vs, vk: d — дата найновішого рішення позиції; нове рішення — не правка дати (№ 577)."""
+    A, B = ["1/1/25", "2026-12-09", "", "колегія", 1, 0], ["2/2/25", "2026-12-22", "", "колегія", 2, 0]
+
+    def zap(self, osn, *ds):
+        return {"p": [{"i": 7, "ms": osn[0], "d": osn[1], "ds": [list(x) for x in ds]}, {"i": 8, "ms": "", "d": "2026-01-01", "ds": []}]}
+
+    def test_dodano_novishe(self):
+        for k in ("vs", "vk"):
+            self.assertEqual(perevirka(k, self.zap(self.B, self.A, self.B), self.zap(self.A, self.A)), [])
+
+    def test_pershe_rishennia_pozytsii(self):
+        self.assertEqual(perevirka("vk", self.zap(self.B, self.B), self.zap(["", ""])), [])
+
+    def test_reshta_zupyniaie(self):
+        A, B, stare = self.A, self.B, self.zap(self.A, self.A)
+        for nazva, nove in {
+            "дату того самого рішення змінено": self.zap(["1/1/25", "2026-12-10"], ["1/1/25", "2026-12-10"]),
+            "колишнє рішення зникло": self.zap(B, B),
+            "колишнє рішення змінило дату": self.zap(B, ["1/1/25", "2026-12-08"], B),
+            "нового рішення немає в переліку": self.zap(B, A),
+            "дата стала давнішою": self.zap(["3/3/25", "2026-01-05"], A, ["3/3/25", "2026-01-05"]),
+            "дата зникла": self.zap(["", ""], A),
+        }.items():
+            with self.subTest(nazva):
+                self.assertTrue(any("незмінний реквізит" in x for x in perevirka("vk", nove, stare)), nazva)
+        self.assertTrue(perevirka("vk", self.zap(B, B), self.zap(["1/1/25", ""], A)))
+
+    def test_inshi_vkladky_bez_poslablennia(self):
+        x = lambda d: {"rishennia": [{"id": "C", "d": d, "ms": "m", "ds": [["m", "2026-01-01"], ["m", "2026-01-02"]]}]}
+        self.assertTrue(perevirka("cj", x("2026-01-02"), x("2026-01-01")))
+
+
 if __name__ == "__main__":
     unittest.main()
