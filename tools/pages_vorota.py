@@ -16,6 +16,7 @@ import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile
 FAILY = ("ua/dani.json", "ua/perenapravlennia.json", "ua/dodatky.json", "vpvs/dajdzhest.json")
 # із довіреної ревізії хаба: сторінка й код; решта — з опублікованої версії або зібране наново
 KOD = ("index.html", "README.md", ".nojekyll", "tools")
+SKILKY, DOVZHYNA = 100, 400          # межі журналу: стільки причин і стільки знаків у кожній
 
 
 class Stop(Exception):
@@ -78,6 +79,19 @@ def rozbir(bajty):
     return {f: json.loads(b, object_pairs_hook=odnokliuchovyi) for f, b in bajty.items()}
 
 
+def prychyny_tekst(stderr):
+    """Причини відмови tekst.py для журналу. Перелік перевірки (рядки «  – …», tekst.perelik_prychyn) — увесь, кожна причина
+    окремим рядком (з 01.01.2027, № 577); будь-яка інша помилка — лише останній рядок до 160 знаків: журнал публічний."""
+    r = [x for x in stderr.strip().splitlines() if x.strip()] or ["?"]
+    n = len(r)
+    while n and r[n - 1].startswith("  – "):
+        n -= 1
+    if n == len(r) or not n:
+        return r[-1][:160]
+    pr = [x if len(x) <= DOVZHYNA else x[:DOVZHYNA] + " … (обрізано)" for x in r[n:]]
+    return "\n".join([r[n - 1][:200]] + pr[:SKILKY] + ([f"  … і ще {len(pr) - SKILKY}"] if len(pr) > SKILKY else []))
+
+
 def perevirka(a):
     if os.path.lexists(a.artefakt) or os.path.exists(a.manifest):
         raise Stop("тека артефакту чи маніфест уже існує")
@@ -115,7 +129,7 @@ def perevirka(a):
                            + (["--data-perevirky", a.data_perevirky] if a.data_perevirky else []),
                            capture_output=True, text=True, env={**os.environ, "TMPDIR": tmp})
     if r.returncode:
-        raise Stop("tekst.py: " + (r.stderr.strip().splitlines() or ["?"])[-1][:160])
+        raise Stop("tekst.py: " + prychyny_tekst(r.stderr))
     if {f: sha(b) for f, b in z_dysku(a.artefakt).items()} != man["faily"]:
         raise Stop("файли даних в артефакті відрізняються від перевірених")
     if revizia(a.sdi) != man["sdi"] or revizia(a.khab) != man["khab"]:

@@ -359,6 +359,11 @@ def perelik_pohodzhen(x, kliuch, p, k):
     return {i: q for i, q in zip(ids, v) if str(q.get("prychyna") or "").strip() and stany[i] in dozv}
 
 
+def perelik_prychyn(problemy):
+    """Кожна причина — окремим рядком «  – …» (з 01.01.2027, № 577): pages_vorota.py передає їх у журнал усі й повністю."""
+    return f"причин — {len(problemy)}" + "".join("\n  – " + re.sub(r"\s+", " ", x) for x in problemy)
+
+
 def perevirka_dzherela(k, x, stare):
     """Причини відмовитися від нових даних джерела k (порожній список — гаразд)."""
     arr, pole = ID_POLE[k]
@@ -1180,11 +1185,11 @@ def main_zbirka(a):
         except PoperedniaKopiia as e:
             problemy.append(f"попередня копія «{k}» пошкоджена чи неповна ({e})")
     if problemy:
-        sys.exit("Попередня версія сайту не читається повністю — нові дані не з чим звірити, сайт не змінено: " + "; ".join(problemy))
+        sys.exit("Попередня версія сайту не читається повністю — нові дані не з чим звірити, сайт не змінено: " + perelik_prychyn(problemy))
     for k in KEYS:
         problemy += perevirka_dzherela(k, raw[k], poperedni[k])
     if problemy:
-        sys.exit("Дані джерел не пройшли перевірку — сайт не змінено, лишається попередня версія: " + "; ".join(problemy))
+        sys.exit("Дані джерел не пройшли перевірку — сайт не змінено, лишається попередня версія: " + perelik_prychyn(problemy))
     for k in KEYS:
         m = raw[k].get("meta") or {}
         stan[k] = {"stan": "оновлено", "dani_vid": m.get("onovleno") or m.get("updated") or "", "ostannia_dobra": perevirka}
